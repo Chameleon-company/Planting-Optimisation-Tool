@@ -1,15 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-# Nested model for the User/supervisor
-class UserReadNested(BaseModel):
-    """Schema for displaying the farm supervisor's details in FarmRead."""
-
-    id: int = Field(..., description="The unique ID of the farm supervisor.")
-    email: str = Field(..., description="Email address of the farm supervisor.")
-
-    model_config = ConfigDict(from_attributes=True)
-
 
 # Nested model for Agroforestry Type
 class AgroforestryTypeReadNested(BaseModel):

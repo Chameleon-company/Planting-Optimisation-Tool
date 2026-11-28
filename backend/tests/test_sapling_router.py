@@ -1,4 +1,6 @@
-from unittest.mock import patch
+import json
+import src.routers.sapling_estimation as sapling_router
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from geoalchemy2 import WKTElement
@@ -312,6 +314,57 @@ async def test_grid_cache_hit(
     assert response2.status_code == 200
     assert response2.json() == first_result
 
+async def test_grid_cache_blocks_non_owner(
+    async_client,
+    async_session,
+    other_officer_user,
+    officer_auth_headers,
+    setup_soil_texture,
+    monkeypatch,
+):
+    """An officer cannot access another officer's farm through the grid cache."""
+
+    farm = Farm(
+        rainfall_mm=1500,
+        temperature_celsius=22,
+        elevation_m=500,
+        ph=6.5,
+        soil_texture_id=1,
+        area_ha=5.0,
+        latitude=-8.5,
+        longitude=126.5,
+        coastal=False,
+        riparian=False,
+        nitrogen_fixing=False,
+        shade_tolerant=False,
+        bank_stabilising=False,
+        slope=10.0,
+    )
+    farm.owners = [other_officer_user]
+
+    async_session.add(farm)
+    await async_session.commit()
+    await async_session.refresh(farm)
+
+    # Simulate an existing cached grid for this farm.
+    mock_cache_get = AsyncMock(
+        return_value=json.dumps({
+            "type": "FeatureCollection",
+            "features": [],
+        })
+    )
+    monkeypatch.setattr(sapling_router.cache, "get", mock_cache_get)
+
+    response = await async_client.get(
+        f"/sapling_estimation/{farm.id}/grid",
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Farm not found."
+
+    # Authorization must happen before the cache is accessed.
+    mock_cache_get.assert_not_awaited()
 
 async def test_get_planting_grid_returns_geojson(
     async_client,
