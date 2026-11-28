@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import cache
 from src.database import get_db_session
-from src.dependencies import get_current_user, require_role
+from src.dependencies import get_current_user, require_role, require_farm_access
 from src.schemas.farm import FarmBaselineTreeCountUpdate, FarmBoundaryResponse, FarmCreate, FarmRead, FarmUpdate
 from src.schemas.user import Role, UserRead
 from src.services import authentication as authentication_service
@@ -53,19 +53,21 @@ async def search_farms(
 async def get_farm_boundary(
     farm_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: UserRead = Depends(get_current_user),
+    _: None = Depends(require_farm_access),
 ):
     """
-    Returns the farm boundary as a GeoJSON Feature. Requires any authenticated role.
-
-    TODO: Officer-level ownership filtering is not applied here due to problems with the RBAC
-    implementation.
-    Officers are not directly associated with farms as owners in the current implementation.
-    Restrict to owned farms once the RBAC implementation is complete.
+    Returns the farm boundary as a GeoJSON Feature.
+    Admins and Supervisors can access any farm.
+    Officers can access only farms they own.
     """
     boundary = await farm_service.get_farm_boundary(db, farm_id)
+
     if boundary is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Boundary not found for farm {farm_id}.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Boundary not found.",
+        )
+
     return boundary
 
 
@@ -73,13 +75,13 @@ async def get_farm_boundary(
 async def read_farm(
     farm_id: int,
     db: AsyncSession = Depends(get_db_session),
-    current_user: UserRead = Depends(get_current_user),
+    _: None = Depends(require_farm_access),
 ):
     """Retrieves a farm by ID.
 
-    ADMIN: can read any farm
-    SUPERVISOR: can read any farm
-    OFFICER: can read only their own farm
+    ADMIN: can read any farm.
+    SUPERVISOR: can read any farm.
+    OFFICER: can read only their own farm.
     """
 
     farms = await farm_service.get_farm_by_id(db, farm_ids=[farm_id])
@@ -87,27 +89,10 @@ async def read_farm(
     if not farms:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Farm with ID {farm_id} not found.",
+            detail="Farm not found.",
         )
 
-    farm = farms[0]
-
-    # ADMIN → allowed
-    if current_user.role == Role.ADMIN:
-        return farm
-
-    # SUPERVISOR → allowed
-    if current_user.role == Role.SUPERVISOR:
-        return farm
-
-    # OFFICER → only own farm
-    if current_user.role == Role.OFFICER:
-        if current_user.id not in {owner.id for owner in farm.owners}:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Farm not found.",
-            )
-        return farm
+    return farms[0]
 
 
 @router.put("/{farm_id}", response_model=FarmRead)

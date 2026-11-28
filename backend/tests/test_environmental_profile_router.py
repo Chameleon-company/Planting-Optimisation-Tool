@@ -1,3 +1,4 @@
+import json
 from unittest.mock import AsyncMock, patch
 
 from httpx import AsyncClient
@@ -77,6 +78,41 @@ async def test_cache_hit(
         mock_run.assert_called_once()
         assert r2.json() == r1.json()
 
+async def test_profile_cache_blocks_non_owner(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    setup_soil_texture,
+    test_officer_user: User,
+    test_admin_user: User,
+    officer_auth_headers: dict,
+):
+    """An officer cannot access another user's profile through cache."""
+
+    farm = Farm(**_FARM_DATA)
+    farm.owners = [test_admin_user]
+
+    async_session.add(farm)
+    await async_session.commit()
+    await async_session.refresh(farm)
+
+    # Simulate an existing cached profile.
+    cached_profile = {**_FAKE_PROFILE, "id": farm.id}
+
+    with patch(
+        "src.routers.environmental_profile.cache.get",
+        new_callable=AsyncMock,
+        return_value=json.dumps(cached_profile),
+    ) as mock_cache_get:
+        response = await async_client.get(
+            f"/profile/{farm.id}",
+            headers=officer_auth_headers,
+        )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Farm not found."
+
+    # Authorization must happen before the cache is accessed.
+    mock_cache_get.assert_not_awaited()
 
 async def test_regenerate_profile_admin_success(
     async_client: AsyncClient,

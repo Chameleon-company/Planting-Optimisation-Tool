@@ -96,7 +96,7 @@ async def test_get_recommendations_officer_other_farm_forbidden(
     response = await async_client.get(f"/recommendations/{farm.id}", headers=officer_auth_headers)
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Farm not found or access denied"
+    assert response.json()["detail"] == "Farm not found."
 
 
 async def test_get_recommendations_supervisor_any_farm(
@@ -156,7 +156,7 @@ async def test_get_recommendations_farm_not_found(
     response = await async_client.get("/recommendations/999999", headers=officer_auth_headers)
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Farm not found or access denied"
+    assert response.json()["detail"] == "Farm not found."
 
 
 async def test_get_recommendations_cache_hit(
@@ -186,7 +186,43 @@ async def test_get_recommendations_cache_hit(
     assert response.json()["farm_id"] == farm.id
     mock_pipeline.assert_not_called()
 
+async def test_recommendations_cache_blocks_non_owner(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_officer_user: User,
+    test_admin_user: User,
+    officer_auth_headers: dict,
+    setup_soil_texture,
+    monkeypatch,
+):
+    """An officer cannot access another user's recommendations through cache."""
 
+    farm = Farm(**_FARM_DATA)
+    farm.owners = [test_admin_user]
+
+    async_session.add(farm)
+    await async_session.commit()
+    await async_session.refresh(farm)
+
+    # Simulate an existing cached recommendation result.
+    mock_cache_get = AsyncMock(
+        return_value=json.dumps({
+            **_MOCK_REC,
+            "farm_id": farm.id,
+        })
+    )
+    monkeypatch.setattr(rec_router.cache, "get", mock_cache_get)
+
+    response = await async_client.get(
+        f"/recommendations/{farm.id}",
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Farm not found."
+
+    # Authorization must happen before the cache is accessed.
+    mock_cache_get.assert_not_awaited()
 # --- POST /recommendations/batch ---
 
 

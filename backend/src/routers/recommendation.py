@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Project Imports
 from src import cache
 from src.database import get_db_session
-from src.dependencies import get_user_id, limiter, require_role
+from src.dependencies import get_user_id, limiter, require_role, require_farm_access
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
 from src.services import recommendation as recommendation_service
@@ -22,22 +22,19 @@ async def get_farm_recs(
     farm_id: int,
     current_user: UserRead = Depends(require_role(Role.OFFICER)),
     db: AsyncSession = Depends(get_db_session),
+    _: None = Depends(require_farm_access),
 ):
-    """Retrieves species recommendations for a farm, verifying ownership.
+    """Retrieves species recommendations for a farm.
     Requires OFFICER role or higher.
     """
-    if current_user.role == Role.OFFICER:
-        user_id_filter = current_user.id
-    else:
-        user_id_filter = None
-
-    farms = await farm_service.get_farm_by_id(db, [farm_id], user_id=user_id_filter)
+    farms = await farm_service.get_farm_by_id(db, [farm_id])
 
     if not farms:
-        raise HTTPException(status_code=404, detail="Farm not found or access denied")
+        raise HTTPException(status_code=404, detail="Farm not found.")
 
     cache_key = f"rec:{farm_id}"
     cached = await cache.get(cache_key)
+
     if cached:
         return json.loads(cached)
 
@@ -46,7 +43,9 @@ async def get_farm_recs(
     cfg = species_service.get_recommend_config()
 
     # Run the pipeline
-    results = await recommendation_service.run_recommendation_pipeline(db, farms, all_species, cfg)
+    results = await recommendation_service.run_recommendation_pipeline(
+        db, farms, all_species, cfg
+    )
 
     await cache.set(cache_key, json.dumps(results[0]))
     return results[0]

@@ -26,7 +26,6 @@ from src.schemas.constants import (
 from src.schemas.nested_models import (
     AgroforestryTypeReadNested,
     SoilTextureReadNested,
-    UserReadNested,
 )
 
 # Read-only baseline tree count for farm responses. Only Admins can set it, through
