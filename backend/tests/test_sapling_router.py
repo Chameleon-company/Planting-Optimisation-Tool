@@ -315,6 +315,7 @@ async def test_calculate_mixed_owned_and_unowned_farms(
     async def spy_run_estimation(self, db, **kwargs):
         processed_farm_ids.extend(kwargs["farm_ids"])
         return await original_run_estimation(self, db, **kwargs)
+
     monkeypatch.setattr(
         estimation_service,
         "run_estimation",
@@ -373,6 +374,7 @@ async def test_grid_cache_hit(
     assert response2.status_code == 200
     assert response2.json() == first_result
 
+
 async def test_grid_cache_blocks_non_owner(
     async_client,
     async_session,
@@ -407,10 +409,12 @@ async def test_grid_cache_blocks_non_owner(
 
     # Simulate an existing cached grid for this farm.
     mock_cache_get = AsyncMock(
-        return_value=json.dumps({
-            "type": "FeatureCollection",
-            "features": [],
-        })
+        return_value=json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [],
+            }
+        )
     )
     monkeypatch.setattr(sapling_router.cache, "get", mock_cache_get)
 
@@ -424,6 +428,7 @@ async def test_grid_cache_blocks_non_owner(
 
     # Authorization must happen before the cache is accessed.
     mock_cache_get.assert_not_awaited()
+
 
 async def test_get_planting_grid_returns_geojson(
     async_client,

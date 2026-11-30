@@ -78,6 +78,7 @@ async def test_cache_hit(
         mock_run.assert_called_once()
         assert r2.json() == r1.json()
 
+
 async def test_profile_cache_blocks_non_owner(
     async_client: AsyncClient,
     async_session: AsyncSession,
@@ -113,6 +114,7 @@ async def test_profile_cache_blocks_non_owner(
 
     # Authorization must happen before the cache is accessed.
     mock_cache_get.assert_not_awaited()
+
 
 async def test_regenerate_profile_admin_success(
     async_client: AsyncClient,

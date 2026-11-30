@@ -122,9 +122,7 @@ async def require_farm_access(
     stmt = select(Farm.id).where(Farm.id == farm_id)
 
     if current_user.role == Role.OFFICER.value:
-        stmt = stmt.where(
-            Farm.owners.any(User.id == current_user.id)
-        )
+        stmt = stmt.where(Farm.owners.any(User.id == current_user.id))
     elif current_user.role not in {
         Role.ADMIN.value,
         Role.SUPERVISOR.value,
