@@ -76,7 +76,9 @@ class User(Base):
     is_approved: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     # Deactivation flag. Deactivating keeps the row (and its audit history) but
-    # blocks login and invalidates existing tokens. Existing rows default to active.
+    # blocks login and invalidates existing tokens. Defaults to True so existing
+    # users, and any account created before this flag existed, stay active and
+    # are never locked out by the migration.
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
 
     # The role the applicant requested at registration. The effective role lives
