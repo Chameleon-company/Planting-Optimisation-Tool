@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notify } from "@/utils/notification";
 
 import DependencyRulesPage from "@/pages/admin/settings/DependencyRulesPage";
 import {
@@ -28,6 +29,14 @@ vi.mock("../utils/exclusionRulesApi", () => ({
 
 vi.mock("../utils/speciesApi", () => ({
   getSpeciesDropdown: vi.fn(),
+}));
+
+vi.mock("@/utils/notification", () => ({
+  notify: {
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const authState = vi.hoisted(() => {
@@ -516,7 +525,7 @@ describe("DependencyRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Required partner species does not exist."
       );
     });
@@ -581,9 +590,7 @@ describe("DependencyRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Unable to delete dependency")
-      ).toBeInTheDocument();
+      expect(notify.error).toHaveBeenCalledWith("Unable to delete dependency");
     });
 
     expect(screen.getByText("Tectona grandis")).toBeInTheDocument();
@@ -683,7 +690,7 @@ describe("DependencyRulesPage", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Dependency rule created successfully."
       );
     });
@@ -722,7 +729,7 @@ describe("DependencyRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Dependency rule updated successfully."
       );
     });
@@ -763,7 +770,7 @@ describe("DependencyRulesPage", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Dependency rule deleted successfully."
       );
     });
@@ -806,7 +813,7 @@ describe("DependencyRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Unable to save dependency rule"
       );
     });
@@ -824,7 +831,7 @@ describe("DependencyRulesPage", () => {
     ).toBeEnabled();
   });
 
-  it("dismisses a success toast from the dependency page", async () => {
+  it("shows a success notification when creating a rule", async () => {
     const user = userEvent.setup();
 
     vi.mocked(createDependency).mockResolvedValue(mockDependency);
@@ -858,23 +865,13 @@ describe("DependencyRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Dependency rule created successfully."
       );
     });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /dismiss notification/i,
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    });
   });
 
-  it("shows an authentication toast when the token disappears before saving", async () => {
+  it("shows an authentication notification when the token disappears before saving", async () => {
     const user = userEvent.setup();
 
     renderPage();
@@ -907,13 +904,13 @@ describe("DependencyRulesPage", () => {
       })
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(notify.error).toHaveBeenCalledWith(
       "You must be logged in as admin to save dependency rules."
     );
     expect(createDependency).not.toHaveBeenCalled();
   });
 
-  it("shows the fallback save error for a non-Error rejection", async () => {
+  it("shows the fallback save error notification for a non-Error rejection", async () => {
     const user = userEvent.setup();
 
     vi.mocked(createDependency).mockRejectedValue("save failed");
@@ -947,13 +944,13 @@ describe("DependencyRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Failed to save dependency rule."
       );
     });
   });
 
-  it("shows an authentication toast when deleting without a token", async () => {
+  it("shows an authentication notification when deleting without a token", async () => {
     const user = userEvent.setup();
 
     vi.mocked(getAllDependencies).mockResolvedValue([mockDependency]);
@@ -971,13 +968,13 @@ describe("DependencyRulesPage", () => {
 
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(notify.error).toHaveBeenCalledWith(
       "You must be logged in as admin to delete dependency rules."
     );
     expect(deleteDependency).not.toHaveBeenCalled();
   });
 
-  it("shows the fallback delete error for a non-Error rejection", async () => {
+  it("shows the fallback delete error notification for a non-Error rejection", async () => {
     const user = userEvent.setup();
 
     vi.mocked(getAllDependencies).mockResolvedValue([mockDependency]);
@@ -995,7 +992,7 @@ describe("DependencyRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Failed to delete dependency rule."
       );
     });

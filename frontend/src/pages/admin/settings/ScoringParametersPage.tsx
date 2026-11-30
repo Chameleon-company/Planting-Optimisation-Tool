@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import { notify } from "../../../utils/notification";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 
@@ -155,7 +155,7 @@ function ScoringParametersPage() {
 
       if (modalMode === "create") {
         await createParameter(formData, token);
-        toast.success("Scoring parameter created successfully");
+        notify.success("Scoring parameter created successfully");
       }
 
       if (modalMode === "edit" && editingId !== null) {
@@ -167,7 +167,7 @@ function ScoringParametersPage() {
           trap_right_tol: formData.trap_right_tol,
         };
         await updateParameter(editingId, updatePayload, token);
-        toast.success("Scoring parameter updated successfully");
+        notify.success("Scoring parameter updated successfully");
       }
 
       closeModal();
@@ -201,14 +201,14 @@ function ScoringParametersPage() {
     try {
       setError(null);
       await deleteParameter(id, token);
-      toast.success("Scoring parameter deleted successfully");
+      notify.success("Scoring parameter deleted successfully");
       await loadData();
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
           : "Failed to delete scoring parameter";
-      toast.error(message);
+      notify.error(message);
     }
   }
 
