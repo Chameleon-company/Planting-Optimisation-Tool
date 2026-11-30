@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import cache
 from src.database import get_db_session
-from src.dependencies import get_user_id, limiter, require_role, require_farm_access
+from src.dependencies import get_user_id, limiter, require_farm_access, require_role
 from src.schemas.sapling_estimation import PlantingGridResponse, SaplingEstimationRequest, SaplingEstimationResponse
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
@@ -63,16 +63,26 @@ async def get_sapling_estimation(
     if missing:
         response.status_code = status.HTTP_207_MULTI_STATUS
 
+    authorised_farm_ids = [farm.id for farm in farms]
+
     service = sapling_estimation_service.SaplingEstimationService()
     estimation_data = await service.run_estimation(
         db,
-        farm_ids=data.farm_ids,
+        farm_ids=authorised_farm_ids,
         spacing_x=data.spacing_x,
         spacing_y=data.spacing_y,
         max_slope=data.max_slope,
     )
+    for farm_id in missing:
+        estimation_data["results"].append(
+            {
+                "status": "failed",
+                "farm_id": farm_id,
+                "message": "Farm not found or not owned",
+            }
+        )
 
-    for farm_id in data.farm_ids:
+    for farm_id in authorised_farm_ids:
         await cache.invalidate(f"grid:{farm_id}")
 
     return estimation_data

@@ -1,7 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-
 # Nested model for Agroforestry Type
 class AgroforestryTypeReadNested(BaseModel):
     """Schema for displaying M:M related agroforestry types."""

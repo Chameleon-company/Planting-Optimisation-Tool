@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Project Imports
 from src import cache
 from src.database import get_db_session
-from src.dependencies import get_user_id, limiter, require_role, require_farm_access
+from src.dependencies import get_user_id, limiter, require_farm_access, require_role
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
 from src.services import recommendation as recommendation_service
