@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import cache
 from src.database import get_db_session
-from src.dependencies import get_current_user, require_role, require_farm_access
+from src.dependencies import get_current_user, require_farm_access, require_role
 from src.schemas.farm import FarmBaselineTreeCountUpdate, FarmBoundaryResponse, FarmCreate, FarmRead, FarmUpdate
 from src.schemas.user import Role, UserRead
 from src.services import authentication as authentication_service

@@ -16,9 +16,9 @@ from sqlalchemy.future import select
 
 from src.config import settings
 from src.database import get_db_session
+from src.models.farm import Farm
 from src.models.user import User
 from src.schemas.user import Role, TokenData
-from src.models.farm import Farm
 
 # OAuth2 password bearer scheme for extracting JWT tokens from Authorization header
 # Token URL points to the login endpoint that issues tokens

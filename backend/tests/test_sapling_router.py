@@ -1,11 +1,11 @@
 import json
-import src.routers.sapling_estimation as sapling_router
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from geoalchemy2 import WKTElement
 from sqlalchemy import text
 
+import src.routers.sapling_estimation as sapling_router
 from src.models.boundaries import FarmBoundary
 from src.models.farm import Farm
 from src.models.planting_estimates import PlantingEstimate
@@ -219,10 +219,11 @@ async def test_calculate_partial_not_found(
 
     assert request.status_code == 207
     body = request.json()
-    assert body["farm_count"] == 2
+    assert body["farm_count"] == 1
 
-    # make key value pair where the key is the id and value is the results
     by_id = {response["farm_id"]: response for response in body["results"]}
+
+    assert len(body["results"]) == 2
     assert by_id[missing_id]["status"] == "failed"
     assert by_id[farm.id]["status"] != "failed"
 
@@ -280,6 +281,64 @@ async def test_calculate_rejects_unowned_farm(
     # Ownership filter treats another user's farm as not-found, 404
     assert request.status_code == 404
     assert str(other_farm.id) in request.json()["detail"]
+
+
+# Security: mixed owned and unowned farms should only process owned farms
+async def test_calculate_mixed_owned_and_unowned_farms(
+    async_client,
+    async_session,
+    setup_farm,
+    other_officer_user,
+    officer_auth_headers,
+    monkeypatch,
+):
+    owned_farm = setup_farm
+
+    unowned_farm = await _add_owned_farm(
+        async_session,
+        other_officer_user,
+        "MULTIPOLYGON (((125.0025 -9.0005, 125.0025 -9.0025, 125.0045 -9.0025, 125.0045 -9.0005, 125.0025 -9.0005)))",
+    )
+
+    payload = {
+        "farm_ids": [owned_farm.id, unowned_farm.id],
+        "spacing_x": 10,
+        "spacing_y": 10,
+        "max_slope": 15,
+    }
+
+    estimation_service = sapling_router.sapling_estimation_service.SaplingEstimationService
+    original_run_estimation = estimation_service.run_estimation
+
+    processed_farm_ids = []
+
+    async def spy_run_estimation(self, db, **kwargs):
+        processed_farm_ids.extend(kwargs["farm_ids"])
+        return await original_run_estimation(self, db, **kwargs)
+    monkeypatch.setattr(
+        estimation_service,
+        "run_estimation",
+        spy_run_estimation,
+    )
+    response = await async_client.post(
+        "/sapling_estimation/calculate",
+        json=payload,
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 207
+
+    body = response.json()
+
+    # Only the authorised farm should be processed.
+    assert body["farm_count"] == 1
+
+    by_id = {item["farm_id"]: item for item in body["results"]}
+
+    assert by_id[owned_farm.id]["status"] != "failed"
+    assert by_id[unowned_farm.id]["status"] == "failed"
+    # The estimation service must only receive authorised farm IDs.
+    assert processed_farm_ids == [owned_farm.id]
 
 
 # Cache Hit Test - /grid caches after first DB fetch; second call should not hit DB
