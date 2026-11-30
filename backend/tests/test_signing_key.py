@@ -111,7 +111,7 @@ def test_signing_key_is_not_in_settings_repr():
 
 
 def test_access_token_default_lifetime_is_30_minutes(monkeypatch):
-    monkeypatch.setenv("SECRET_KEY", secrets.token_urlsafe(32))  # <- the added line
+    monkeypatch.setenv("SECRET_KEY", secrets.token_urlsafe(32))
     monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
     assert Settings(_env_file=None).ACCESS_TOKEN_EXPIRE_MINUTES == 30
     monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 30)
@@ -152,7 +152,7 @@ def test_rate_limit_identity_rejects_token_without_expiry():
 
 
 async def test_placeholder_signed_token_cannot_impersonate_admin(monkeypatch):
-    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_approved=True)
+    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_approved=True, is_active=True)
     result = MagicMock()
     result.scalar_one_or_none.return_value = admin
     db = AsyncMock()
@@ -188,7 +188,7 @@ async def test_key_rotation_and_invalid_expiry_reject_admin_tokens(monkeypatch):
     old_key = secrets.token_urlsafe(32)
     new_key = secrets.token_urlsafe(32)
     wrong_key = secrets.token_urlsafe(32)
-    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused")
+    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_active=True)
     result = MagicMock()
     result.scalar_one_or_none.return_value = admin
     db = AsyncMock()
