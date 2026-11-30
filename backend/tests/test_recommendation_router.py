@@ -186,6 +186,7 @@ async def test_get_recommendations_cache_hit(
     assert response.json()["farm_id"] == farm.id
     mock_pipeline.assert_not_called()
 
+
 async def test_recommendations_cache_blocks_non_owner(
     async_client: AsyncClient,
     async_session: AsyncSession,
@@ -206,10 +207,12 @@ async def test_recommendations_cache_blocks_non_owner(
 
     # Simulate an existing cached recommendation result.
     mock_cache_get = AsyncMock(
-        return_value=json.dumps({
-            **_MOCK_REC,
-            "farm_id": farm.id,
-        })
+        return_value=json.dumps(
+            {
+                **_MOCK_REC,
+                "farm_id": farm.id,
+            }
+        )
     )
     monkeypatch.setattr(rec_router.cache, "get", mock_cache_get)
 
@@ -223,6 +226,8 @@ async def test_recommendations_cache_blocks_non_owner(
 
     # Authorization must happen before the cache is accessed.
     mock_cache_get.assert_not_awaited()
+
+
 # --- POST /recommendations/batch ---
 
 

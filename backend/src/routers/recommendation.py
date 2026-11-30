@@ -43,9 +43,7 @@ async def get_farm_recs(
     cfg = species_service.get_recommend_config()
 
     # Run the pipeline
-    results = await recommendation_service.run_recommendation_pipeline(
-        db, farms, all_species, cfg
-    )
+    results = await recommendation_service.run_recommendation_pipeline(db, farms, all_species, cfg)
 
     await cache.set(cache_key, json.dumps(results[0]))
     return results[0]
