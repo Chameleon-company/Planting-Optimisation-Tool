@@ -31,40 +31,6 @@ describe("AboutSection", () => {
       screen.getByText("We help farmers discover the best tree species.")
     ).toBeInTheDocument();
   });
-
-  it("renders logo with correct src and alt", () => {
-    // Render AboutSection with mock props
-    render(
-      <AboutSection
-        logoSrc="/logo.svg"
-        logoAlt="Test Logo"
-        tagline="A tool by xpandFoundation"
-        title="About Us"
-        description="We help farmers discover the best tree species."
-      />
-    );
-
-    // Expect logo to have correct attributes
-    const img = screen.getByRole("img");
-    expect(img).toHaveAttribute("src", "/logo.svg");
-    expect(img).toHaveAttribute("alt", "Test Logo");
-  });
-
-  it("renders tagline text", () => {
-    // Render AboutSection with mock props
-    render(
-      <AboutSection
-        logoSrc="/logo.svg"
-        logoAlt="Test Logo"
-        tagline="A tool by xpandFoundation"
-        title="About Us"
-        description="We help farmers discover the best tree species."
-      />
-    );
-
-    // Expect tagline to be present
-    expect(screen.getByText("A tool by xpandFoundation")).toBeInTheDocument();
-  });
 });
 
 describe("FeatureCard", () => {

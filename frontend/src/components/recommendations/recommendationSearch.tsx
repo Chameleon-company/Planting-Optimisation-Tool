@@ -22,16 +22,23 @@ export default function RecommendationSearch({
       <div className="rec-input-group">
         <label className="rec-label">Farm ID</label>
         <input
-          type="number"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
           className="rec-input"
           value={searchInput}
           placeholder="e.g. 1"
-          onChange={e => setSearchInput(e.target.value)}
+          onChange={e => {
+            const value = e.target.value;
+            if (/^\d*$/.test(value)) {
+              setSearchInput(value);
+            }
+          }}
           onKeyDown={e => e.key === "Enter" && handleSearch()}
         />
       </div>
       <button
-        className="btn-primary"
+        className="btn-primary rec-generate-btn"
         onClick={handleSearch}
         disabled={isLoading || !searchInput.trim()}
       >
