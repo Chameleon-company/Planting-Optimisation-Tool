@@ -14,15 +14,12 @@ interface AboutSectionProps {
 }
 
 export default function AboutSection({
-  logoSrc,
-  logoAlt,
-  tagline,
   title,
   description,
-  partners,
 }: AboutSectionProps) {
   return (
     <section className="aboutSection">
+      {/*
       <div className="aboutLeft">
         <div className="aboutLogoContainer">
           <img src={logoSrc} alt={logoAlt} className="aboutLogo" />
@@ -38,6 +35,8 @@ export default function AboutSection({
           </div>
         )}
       </div>
+      */}
+
       <div className="aboutRight">
         <h2 className="aboutTitle">{title}</h2>
         <p className="aboutDescription">{description}</p>

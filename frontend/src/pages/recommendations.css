@@ -49,9 +49,10 @@
 
 .rec-view-container {
   animation: fadeIn 0.4s ease-out;
-  background-color: var(--muted);
+  background-color: #f7f8f4;
   flex: 1;
-  padding-bottom: 60px;
+  font-family: "DM Sans", sans-serif;
+  padding-bottom: 20px;
 }
 
 .rec-view-title {
@@ -64,13 +65,15 @@
 /* Form Controls */
 .rec-controls {
   align-items: flex-end;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: #fff;
+  border: 1px solid #e0e6dc;
   border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(36, 53, 43, 0.06);
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
   justify-content: center;
-  padding: 40px;
+  padding: 36px 40px;
 }
 
 .rec-input-group {
@@ -80,17 +83,82 @@
 }
 
 .rec-label {
-  color: var(--black-forest);
-  font-size: 0.95rem;
+  color: #24352b;
+  font-size: 16px;
   font-weight: bold;
 }
 
 .rec-input {
-  border: 1px solid var(--border);
+  background-color: #f7f8f4;
+  border: 1px solid #dce4d9;
   border-radius: 8px;
-  font-size: 1rem;
-  padding: 14px;
-  width: 160px;
+  box-sizing: border-box;
+  color: #24352b;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  height: 52px;
+  padding: 0 16px;
+  width: 180px;
+}
+
+.rec-input:focus {
+  border-color: #24352b;
+  outline: 2px solid #c9d8c5;
+  outline-offset: 2px;
+}
+
+.rec-controls .rec-generate-btn {
+  background-color: #3b5845;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #fff;
+  cursor: pointer;
+  font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  height: 52px;
+  padding: 0 24px;
+  transition: background-color 0.2s ease;
+}
+
+.rec-controls .rec-generate-btn:hover:not(:disabled) {
+  background-color: #24352b;
+}
+
+.rec-controls .rec-generate-btn:disabled {
+  background-color: #718675;
+  border-color: #718675;
+  color: #fff;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Recommendation Results - Outline Buttons */
+.rec-view-container .rec-outline-btn {
+  background-color: #fff;
+  border: 1px solid #24352b;
+  border-radius: 8px;
+  box-shadow: none;
+  color: #24352b;
+  cursor: pointer;
+  font-family: "DM Sans", sans-serif;
+  font-size: clamp(16px, 1.2vw, 18px);
+  font-weight: 600;
+  padding: 10px 20px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.rec-view-container .rec-outline-btn:hover {
+  background-color: #24352b;
+  border-color: #24352b;
+  color: #fff;
+}
+
+.rec-view-container .rec-outline-btn:focus-visible {
+  outline: 2px solid #718675;
+  outline-offset: 2px;
 }
 
 /* Results Display */
@@ -185,7 +253,7 @@
 .rec-th {
   border-bottom: 2px solid var(--border);
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: clamp(20px, 1.2vw, 24px);
   padding: 16px;
   text-align: left;
 }
@@ -197,14 +265,14 @@
 
 .rec-primary-name {
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: clamp(18px, 1.1vw, 24px);
   font-weight: bold;
   margin-bottom: 2px;
 }
 
 .rec-secondary-name {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: clamp(16px, 1vw, 20px);
   font-style: italic;
 }
 
@@ -246,7 +314,7 @@
 
 .rec-reason-header {
   color: var(--charcoal-blue);
-  font-size: 0.9rem;
+  font-size: clamp(20px, 1.4vw, 2px);
   font-weight: 700;
   letter-spacing: 0.1em;
   margin-bottom: 15px;
@@ -371,17 +439,16 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 10px;
-  padding: 10px 40px 0 0;
+  padding: 10px clamp(30px, 5vw, 200px) 0;
   width: 100%;
 }
 
 /* Styling for the download button itself */
 .rec-download-report-btn {
   align-items: center;
-  background-color: var(--btn-primary);
+  background-color: #3b5845;
   border: 0;
   border-radius: 8px;
-  box-shadow: 2px 5px 3px 2px var(--charcoal-blue);
   color: var(--bg);
   cursor: pointer;
   display: flex;
@@ -395,7 +462,7 @@
 }
 
 .rec-download-report-btn:hover {
-  background-color: var(--btn-primary-hover);
+  background-color: #3b5845;
 }
 
 .rec-download-report-btn:active {
@@ -419,6 +486,100 @@
     padding: 14px;
   }
 }
+
+/* ========== RECOMMENDATION HEADER - BRANDING THEME ========== */
+
+.rec-header-section {
+  background-color: #f7f8f4;
+  font-family: "DM Sans", sans-serif;
+  padding: 70px 8% 55px;
+}
+
+.rec-header-content {
+  margin: 0 auto;
+  max-width: 1200px;
+}
+
+.rec-header-label {
+  background-color: #e7eee4;
+  border-radius: 50px;
+  color: #456a4a;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+  padding: 8px 18px;
+}
+
+.rec-header-content h1 {
+  color: #24352b;
+  font-size: clamp(20px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 18px;
+}
+
+.rec-header-content p {
+  color: #607267;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 24px;
+  max-width: 900px;
+}
+
+.rec-header-line {
+  background-color: #24352b;
+  border-radius: 10px;
+  height: 3px;
+  width: 76px;
+}
+
+@media (max-width: 640px) {
+  .rec-header-section {
+    padding: 48px 6% 40px;
+  }
+
+  .rec-header-content p {
+    font-size: 16px;
+  }
+}
+
+/* Recommendation Results Layout */
+.rec-results-layout {
+  align-items: start;
+  box-sizing: border-box;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 clamp(30px, 5vw, 200px);
+  width: 100%;
+}
+
+/* Excluded Species on the second row */
+.rec-results-layout > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+/* Mobile and tablet */
+@media (max-width: 900px) {
+  .rec-results-layout {
+    grid-template-columns: 1fr;
+    padding: 0 20px;
+  }
+
+  .rec-results-layout > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* Responsive Recommendation Results */
+@media (max-width: 1100px) {
+  .rec-results-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Tablet touch target improvements - Task #162 */
 @media (max-width: 1024px) {
   .rec-controls > .btn-primary {
