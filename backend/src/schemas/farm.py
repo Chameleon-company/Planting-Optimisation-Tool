@@ -26,7 +26,6 @@ from src.schemas.constants import (
 from src.schemas.nested_models import (
     AgroforestryTypeReadNested,
     SoilTextureReadNested,
-    UserReadNested,
 )
 
 
@@ -135,7 +134,6 @@ class FarmRead(FarmBase):
     # I think it is the fields being exposed to the end-user
     # Of which these existing values would be useless
     id: int = Field(..., description="The unique database ID of the farm.")
-    owners: List[UserReadNested] = Field(default_factory=list, description="Users who own/supervise this farm.")
     soil_texture: SoilTextureReadNested = Field(..., description="The soil texture name and ID.")
     agroforestry_type: List[AgroforestryTypeReadNested] = Field(
         default_factory=list,  # default value if none currently exist will be [].

@@ -45,7 +45,7 @@ async def test_officer_items_returns_own_farms(
     data = response.json()
     assert isinstance(data, list)
     assert any(f["id"] == farm.id for f in data)
-    assert all(any(owner["id"] == test_officer_user.id for owner in f["owners"]) for f in data)
+    assert all("owners" not in farm_data for farm_data in data)
 
 
 async def test_officer_items_excludes_other_users_farms(
