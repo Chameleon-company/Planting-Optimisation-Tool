@@ -23,6 +23,23 @@ async def test_create_user_by_admin(async_client: AsyncClient, test_admin_user, 
     assert response.status_code == 201
 
 
+
+async def test_create_user_by_admin_is_officer(async_client: AsyncClient, test_admin_user, admin_auth_headers: dict):
+    response = await async_client.post(
+        "/users/",  # Added trailing slash
+        json={
+            "email": "can_an_admin_make_an_admin@test.com",
+            "name": "Admin Created Officer User",
+            "password": "TestPass1!",
+            "role": "admin",
+        },
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["role"] == "officer"
+    assert data["requested_role"] == "admin"
+
 async def test_create_user_by_supervisor_fails(async_client: AsyncClient, test_supervisor_user, supervisor_auth_headers: dict):
     """Test that supervisors CANNOT create users.
 
