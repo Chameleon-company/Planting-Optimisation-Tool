@@ -1,3 +1,4 @@
+import pytest
 from geoalchemy2.elements import WKTElement
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -400,7 +401,6 @@ async def test_admin_can_update_farm_partially(
     update_payload = {
         "area_ha": 8.5,
         "slope": 12.0,
-        "baseline_tree_count": 4,
     }
 
     response = await async_client.put(
@@ -416,7 +416,6 @@ async def test_admin_can_update_farm_partially(
     assert float(data["area_ha"]) == 8.5
     assert float(data["slope"]) == 12.0
     assert data["rainfall_mm"] == VALID_FARM_PAYLOAD["rainfall_mm"]
-    assert data["baseline_tree_count"] == 4
 
 
 async def test_supervisor_can_update_own_farm(
@@ -913,3 +912,186 @@ async def test_search_empty_query_rejected(
     """An empty search term fails validation (min_length=1)."""
     response = await async_client.get("/farms/search", params={"name": ""}, headers=admin_auth_headers)
     assert response.status_code == 422
+
+
+# ---- Baseline tree count (#651) ----
+# null means "not recorded"; 0 means "recorded as no trees".
+# Only Admins can change it, and only through PUT /farms/{id}/baseline-tree-count.
+
+
+async def _add_farm(async_session: AsyncSession, *owners: User, baseline_tree_count: int | None = None) -> Farm:
+    farm = Farm(**VALID_FARM_PAYLOAD, baseline_tree_count=baseline_tree_count)
+    farm.owners = list(owners)
+    async_session.add(farm)
+    await async_session.commit()
+    await async_session.refresh(farm)
+    return farm
+
+
+async def test_new_farm_baseline_tree_count_is_not_recorded(
+    async_client: AsyncClient,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    response = await async_client.post("/farms", json=VALID_FARM_PAYLOAD, headers=admin_auth_headers)
+
+    assert response.status_code == 201
+    assert response.json()["baseline_tree_count"] is None
+
+
+@pytest.mark.parametrize("count", [0, 120])
+async def test_admin_can_set_baseline_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+    count,
+):
+    farm = await _add_farm(async_session, test_admin_user)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": count},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["baseline_tree_count"] == count
+
+    # Reading the farm again shows the saved value
+    response = await async_client.get(f"/farms/{farm.id}", headers=admin_auth_headers)
+    assert response.json()["baseline_tree_count"] == count
+
+
+async def test_admin_can_clear_baseline_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": None},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["baseline_tree_count"] is None
+
+
+@pytest.mark.parametrize("role", ["supervisor", "officer"])
+async def test_non_admin_cannot_set_baseline_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_supervisor_user: User,
+    test_officer_user: User,
+    supervisor_auth_headers: dict,
+    officer_auth_headers: dict,
+    setup_soil_texture,
+    role,
+):
+    headers = {"supervisor": supervisor_auth_headers, "officer": officer_auth_headers}[role]
+    # The farm is owned by both users, so the 403 comes from the role, not farm ownership
+    farm = await _add_farm(async_session, test_supervisor_user, test_officer_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": 5},
+        headers=headers,
+    )
+
+    assert response.status_code == 403
+    await async_session.refresh(farm)
+    assert farm.baseline_tree_count == 40
+
+
+@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True])
+async def test_baseline_tree_count_rejects_invalid_values(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+    invalid_value,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": invalid_value},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 422
+    await async_session.refresh(farm)
+    assert farm.baseline_tree_count == 40
+
+
+async def test_baseline_tree_count_requires_the_field(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    """An empty body must not silently clear the count."""
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 422
+
+
+async def test_baseline_tree_count_missing_farm_returns_404(
+    async_client: AsyncClient,
+    admin_auth_headers: dict,
+):
+    response = await async_client.put(
+        "/farms/999999/baseline-tree-count",
+        json={"baseline_tree_count": 5},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 404
+
+
+async def _assert_general_update_keeps_count(async_client: AsyncClient, farm: Farm, headers: dict):
+    response = await async_client.put(
+        f"/farms/{farm.id}",
+        json={"area_ha": 9.0, "baseline_tree_count": 5},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert float(response.json()["area_ha"]) == 9.0
+    assert response.json()["baseline_tree_count"] == 40
+
+
+async def test_admin_general_farm_update_does_not_change_baseline_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+    await _assert_general_update_keeps_count(async_client, farm, admin_auth_headers)
+
+
+async def test_supervisor_general_farm_update_does_not_change_baseline_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_supervisor_user: User,
+    supervisor_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_supervisor_user, baseline_tree_count=40)
+    await _assert_general_update_keeps_count(async_client, farm, supervisor_auth_headers)

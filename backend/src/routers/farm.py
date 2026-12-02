@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import cache
 from src.database import get_db_session
 from src.dependencies import get_current_user, require_role
-from src.schemas.farm import FarmBoundaryResponse, FarmCreate, FarmRead, FarmUpdate
+from src.schemas.farm import FarmBaselineTreeCountUpdate, FarmBoundaryResponse, FarmCreate, FarmRead, FarmUpdate
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
 
@@ -121,6 +121,8 @@ async def update_farm(
     ADMIN: can update any farm
     SUPERVISOR: can update only their own farm
     OFFICER: cannot update farms
+
+    The baseline tree count is not changed here; see update_baseline_tree_count.
     """
     if current_user.role == Role.OFFICER:
         raise HTTPException(
@@ -150,6 +152,38 @@ async def update_farm(
         farm_data=farm_data,
     )
 
+    await cache.invalidate(
+        f"profile:{farm_id}",
+        f"sapling:{farm_id}",
+        f"rec:{farm_id}",
+    )
+    return updated_farm
+
+
+@router.put("/{farm_id}/baseline-tree-count", response_model=FarmRead)
+async def update_baseline_tree_count(
+    farm_id: int,
+    payload: FarmBaselineTreeCountUpdate,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserRead = Depends(require_role(Role.ADMIN)),
+):
+    """Sets a farm's baseline tree count, or clears it with null (not recorded).
+
+    This is the only way to change the count. Requires ADMIN role.
+    """
+    updated_farm = await farm_service.set_baseline_tree_count(
+        db=db,
+        farm_id=farm_id,
+        baseline_tree_count=payload.baseline_tree_count,
+    )
+
+    if updated_farm is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Farm with ID {farm_id} not found.",
+        )
+
+    # The sapling and report results use the count, so drop their cached copies.
     await cache.invalidate(
         f"profile:{farm_id}",
         f"sapling:{farm_id}",

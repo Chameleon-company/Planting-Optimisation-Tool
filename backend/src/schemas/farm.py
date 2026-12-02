@@ -74,10 +74,10 @@ class FarmBase(BaseModel):
         le=AREA_MAX,
         decimal_places=3,
     )
-    baseline_tree_count: int = Field(
-        default=0,
+    baseline_tree_count: Optional[int] = Field(
+        default=None,
         title="Baseline tree count",
-        description="Number of established trees already present on the farm",
+        description="Number of established trees already present on the farm. Null means not recorded; 0 means recorded as no trees.",
         ge=0,
     )
     latitude: Decimal = Field(
@@ -162,7 +162,8 @@ class FarmUpdate(BaseModel):
     ph: Optional[Annotated[Decimal, Field(ge=SOIL_PH_MIN, le=SOIL_PH_MAX, max_digits=2, decimal_places=1)]] = None
     soil_texture_id: Optional[SoilTextureID] = None
     area_ha: Optional[Annotated[Decimal, Field(ge=AREA_MIN, le=AREA_MAX, decimal_places=3)]] = None
-    baseline_tree_count: Optional[Annotated[int, Field(ge=0)]] = None
+    # baseline_tree_count is deliberately not here: only Admins can change it,
+    # through PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
     latitude: Optional[Annotated[Decimal, Field(ge=LATITUDE_MIN, le=LATITUDE_MAX, decimal_places=5)]] = None
     longitude: Optional[Annotated[Decimal, Field(ge=LONGITUDE_MIN, le=LONGITUDE_MAX, decimal_places=5)]] = None
     coastal: Optional[bool] = None
@@ -173,6 +174,16 @@ class FarmUpdate(BaseModel):
     slope: Optional[Annotated[Decimal, Field(ge=SLOPE_MIN, le=SLOPE_MAX, decimal_places=2)]] = None
     agroforestry_type_ids: Optional[List[AgroforestryTypeID]] = None
     external_id: Optional[int] = Field(default=None, title="Temporary identifier for CSV import")
+
+
+class FarmBaselineTreeCountUpdate(BaseModel):
+    # The key is required, so a client must send null on purpose to clear the count.
+    # strict=True rejects 12.5, "12" and true instead of coercing them to an integer.
+    baseline_tree_count: Optional[Annotated[int, Field(ge=0, strict=True)]] = Field(
+        ...,
+        title="Baseline tree count",
+        description="Established trees on the farm. Send null to mark it as not recorded.",
+    )
 
 
 class FarmBoundaryResponse(BaseModel):
