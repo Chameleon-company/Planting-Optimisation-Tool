@@ -1,46 +1,39 @@
-import { parseApiError } from './apiErrorHandler';
-import { AxiosError } from 'axios';
+import { parseApiError } from './errorHandler';
 
-describe('parseApiError utility', () => {
-  it('can correctly identify 429 rate limit error', () => {
-    const mockError = {
-      isAxiosError: true,
-      response: {
-        status: 429,
-        data: { message: 'Rate limit reached' }
-      }
-    } as AxiosError;
-
-    const result = parseApiError(mockError);
+describe('parseApiError', () => {
+  it('should set isRateLimit true when status is 429', () => {
+    const response = new Response(null, { status: 429 });
+    const body = { message: "Too many requests" };
+    const result = parseApiError(response, body);
     expect(result.isRateLimit).toBe(true);
-    expect(result.statusCode).toBe(429);
-    expect(result.message).toBe('Rate limit reached');
+    expect(result.status).toBe(429);
   });
 
-  it('reads custom message returned from backend', () => {
-    const mockError = {
-      isAxiosError: true,
-      response: {
-        status: 400,
-        data: { message: 'Invalid input value' }
-      }
-    } as AxiosError;
-    const result = parseApiError(mockError);
-    expect(result.message).toBe('Invalid input value');
+  it('should set isRateLimit false for other status codes', () => {
+    const response = new Response(null, { status: 400 });
+    const body = { message: "Bad request", detail: "Input invalid" };
+    const result = parseApiError(response, body);
+    expect(result.isRateLimit).toBe(false);
+    expect(result.detail).toBe("Input invalid");
   });
 
-  it('returns default text for 404 error', () => {
-    const mockError = {
-      isAxiosError: true,
-      response: { status: 404, data: {} }
-    } as AxiosError;
-    const result = parseApiError(mockError);
-    expect(result.message).toBe('The requested resource cannot be found');
+  it('should parse validation error array correctly', () => {
+    const response = new Response(null, { status: 400 });
+    const body = {
+      message: "Validation failed",
+      errors: [
+        { field: "email", message: "Invalid email format" },
+        { field: "name", message: "Name is required" }
+      ]
+    };
+    const result = parseApiError(response, body);
+    expect(result.validationErrors.length).toBe(2);
+    expect(result.validationErrors[0].field).toBe("email");
   });
 
-  it('handles non-axios / network error', () => {
-    const mockError = new Error('Network down') as unknown as AxiosError;
-    const result = parseApiError(mockError);
-    expect(result.message).toBe('Network error, please check your internet connection');
+  it('should use default message when body is empty', () => {
+    const response = new Response(null, { status: 500 });
+    const result = parseApiError(response);
+    expect(result.message).toBe("An unexpected error occurred");
   });
 });
