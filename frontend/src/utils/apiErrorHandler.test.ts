@@ -1,10 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { parseApiError } from './errorHandler';
-
-// 只定义我们自己需要的简单结构，不碰Response
-type SimpleResponse = {
-  status: number;
-};
+import type { SimpleResponse } from './errorHandler';
 
 describe('parseApiError', () => {
   it('should set isRateLimit true when status is 429', () => {
