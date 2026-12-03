@@ -29,6 +29,16 @@ from src.schemas.nested_models import (
     UserReadNested,
 )
 
+# Read-only baseline tree count for farm responses. Only Admins can set it, through
+# PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
+BaselineTreeCountField = Annotated[
+    Optional[int],
+    Field(
+        title="Baseline tree count",
+        description="Number of established trees already present on the farm. Null means not recorded; 0 means recorded as no trees.",
+    ),
+]
+
 
 # Base Farm model used for validation
 class FarmBase(BaseModel):
@@ -74,12 +84,8 @@ class FarmBase(BaseModel):
         le=AREA_MAX,
         decimal_places=3,
     )
-    baseline_tree_count: Optional[int] = Field(
-        default=None,
-        title="Baseline tree count",
-        description="Number of established trees already present on the farm. Null means not recorded; 0 means recorded as no trees.",
-        ge=0,
-    )
+    # baseline_tree_count is deliberately not in FarmBase, so farm create (and
+    # FarmUpdate) ignore it. It is read-only here; see BaselineTreeCountField.
     latitude: Decimal = Field(
         title="Latitude",
         description="Geographic latitude",
@@ -135,6 +141,7 @@ class FarmRead(FarmBase):
     # I think it is the fields being exposed to the end-user
     # Of which these existing values would be useless
     id: int = Field(..., description="The unique database ID of the farm.")
+    baseline_tree_count: BaselineTreeCountField = None
     owners: List[UserReadNested] = Field(default_factory=list, description="Users who own/supervise this farm.")
     soil_texture: SoilTextureReadNested = Field(..., description="The soil texture name and ID.")
     agroforestry_type: List[AgroforestryTypeReadNested] = Field(

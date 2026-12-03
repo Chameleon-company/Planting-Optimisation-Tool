@@ -196,20 +196,21 @@ async def update_farm_record(db: AsyncSession, farm_id: int, farm_data: FarmUpda
     return result.scalar_one()
 
 
-async def set_baseline_tree_count(db: AsyncSession, farm_id: int, baseline_tree_count: int | None) -> Farm | None:
+async def set_baseline_tree_count(db: AsyncSession, farm_id: int, baseline_tree_count: int | None) -> tuple[Farm, int | None] | None:
     """Sets a farm's baseline tree count. None marks it as not recorded.
-    Returns the updated farm, or None if not found.
+    Returns the updated farm and the previous count, or None if the farm is not found.
     """
     farms = await get_farm_by_id(db, farm_ids=[farm_id])
     if not farms:
         return None
 
     db_farm = farms[0]
+    old_count = db_farm.baseline_tree_count
     db_farm.baseline_tree_count = baseline_tree_count
     await db.commit()
 
     # Reload with relationships so the response can be serialised outside the session.
-    return (await get_farm_by_id(db, farm_ids=[farm_id]))[0]
+    return (await get_farm_by_id(db, farm_ids=[farm_id]))[0], old_count
 
 
 async def get_farm_boundary(db: AsyncSession, farm_id: int) -> dict | None:

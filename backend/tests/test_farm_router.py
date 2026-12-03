@@ -1,9 +1,11 @@
 import pytest
 from geoalchemy2.elements import WKTElement
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.dependencies import create_access_token
+from src.models.audit_log import AuditLog
 from src.models.boundaries import FarmBoundary
 from src.models.farm import Farm
 from src.models.user import User
@@ -341,14 +343,9 @@ async def test_admin_can_create_farm_success(
     admin_auth_headers: dict,
     setup_soil_texture,
 ):
-    payload = {
-        **VALID_FARM_PAYLOAD,
-        "baseline_tree_count": 12,
-    }
-
     response = await async_client.post(
         "/farms",
-        json=payload,
+        json=VALID_FARM_PAYLOAD,
         headers=admin_auth_headers,
     )
 
@@ -356,7 +353,6 @@ async def test_admin_can_create_farm_success(
     data = response.json()
     assert any(owner["id"] == test_admin_user.id for owner in data["owners"])
     assert data["rainfall_mm"] == VALID_FARM_PAYLOAD["rainfall_mm"]
-    assert data["baseline_tree_count"] == 12
 
 
 async def test_admin_can_update_farm_with_empty_agroforestry_ids(
@@ -939,6 +935,26 @@ async def test_new_farm_baseline_tree_count_is_not_recorded(
     assert response.json()["baseline_tree_count"] is None
 
 
+async def test_farm_create_ignores_baseline_tree_count(
+    async_client: AsyncClient,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    """The count can only be set through the Admin-only endpoint, not when a farm is created."""
+    response = await async_client.post(
+        "/farms",
+        json={**VALID_FARM_PAYLOAD, "baseline_tree_count": 12},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 201
+    farm_id = response.json()["id"]
+    assert response.json()["baseline_tree_count"] is None
+
+    response = await async_client.get(f"/farms/{farm_id}", headers=admin_auth_headers)
+    assert response.json()["baseline_tree_count"] is None
+
+
 @pytest.mark.parametrize("count", [0, 120])
 async def test_admin_can_set_baseline_tree_count(
     async_client: AsyncClient,
@@ -962,6 +978,36 @@ async def test_admin_can_set_baseline_tree_count(
     # Reading the farm again shows the saved value
     response = await async_client.get(f"/farms/{farm.id}", headers=admin_auth_headers)
     assert response.json()["baseline_tree_count"] == count
+
+
+async def _baseline_audit_entries(async_session: AsyncSession) -> list[AuditLog]:
+    result = await async_session.execute(select(AuditLog).where(AuditLog.event_type == "baseline_tree_count_update"))
+    return list(result.scalars().all())
+
+
+async def test_baseline_tree_count_change_is_audit_logged_with_ids_only(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": 55},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 200
+    entries = await _baseline_audit_entries(async_session)
+    assert len(entries) == 1
+    assert entries[0].user_id == test_admin_user.id
+    assert entries[0].details == f"farm_id={farm.id} old=40 new=55"
+    # No emails or names in the log
+    assert test_admin_user.email not in entries[0].details
+    assert test_admin_user.name not in entries[0].details
 
 
 async def test_admin_can_clear_baseline_tree_count(
@@ -1007,6 +1053,7 @@ async def test_non_admin_cannot_set_baseline_tree_count(
     assert response.status_code == 403
     await async_session.refresh(farm)
     assert farm.baseline_tree_count == 40
+    assert await _baseline_audit_entries(async_session) == []
 
 
 @pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True])

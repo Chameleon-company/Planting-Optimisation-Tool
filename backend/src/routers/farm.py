@@ -6,6 +6,7 @@ from src.database import get_db_session
 from src.dependencies import get_current_user, require_role
 from src.schemas.farm import FarmBaselineTreeCountUpdate, FarmBoundaryResponse, FarmCreate, FarmRead, FarmUpdate
 from src.schemas.user import Role, UserRead
+from src.services import authentication as authentication_service
 from src.services import farm as farm_service
 
 # The router instance
@@ -169,19 +170,29 @@ async def update_baseline_tree_count(
 ):
     """Sets a farm's baseline tree count, or clears it with null (not recorded).
 
-    This is the only way to change the count. Requires ADMIN role.
+    This is the only way to set or change the count. Requires ADMIN role.
     """
-    updated_farm = await farm_service.set_baseline_tree_count(
+    result = await farm_service.set_baseline_tree_count(
         db=db,
         farm_id=farm_id,
         baseline_tree_count=payload.baseline_tree_count,
     )
 
-    if updated_farm is None:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Farm with ID {farm_id} not found.",
         )
+
+    updated_farm, old_count = result
+
+    # Internal IDs and counts only: no emails, names or farmer details in the audit log.
+    await authentication_service.log_audit_event(
+        db=db,
+        user_id=current_user.id,
+        event_type="baseline_tree_count_update",
+        details=f"farm_id={farm_id} old={old_count} new={payload.baseline_tree_count}",
+    )
 
     # The sapling and report results use the count, so drop their cached copies.
     await cache.invalidate(
