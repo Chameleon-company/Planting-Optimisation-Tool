@@ -1,8 +1,9 @@
+import { describe, it, expect } from '@jest/globals';
 import { parseApiError } from './errorHandler';
 
 describe('parseApiError', () => {
   it('should set isRateLimit true when status is 429', () => {
-    const response = new Response(null, { status: 429 });
+    const response = { status: 429 } as Response;
     const body = { message: "Too many requests" };
     const result = parseApiError(response, body);
     expect(result.isRateLimit).toBe(true);
@@ -10,7 +11,7 @@ describe('parseApiError', () => {
   });
 
   it('should set isRateLimit false for other status codes', () => {
-    const response = new Response(null, { status: 400 });
+    const response = { status: 400 } as Response;
     const body = { message: "Bad request", detail: "Input invalid" };
     const result = parseApiError(response, body);
     expect(result.isRateLimit).toBe(false);
@@ -18,7 +19,7 @@ describe('parseApiError', () => {
   });
 
   it('should parse validation error array correctly', () => {
-    const response = new Response(null, { status: 400 });
+    const response = { status: 400 } as Response;
     const body = {
       message: "Validation failed",
       errors: [
@@ -32,7 +33,7 @@ describe('parseApiError', () => {
   });
 
   it('should use default message when body is empty', () => {
-    const response = new Response(null, { status: 500 });
+    const response = { status: 500 } as Response;
     const result = parseApiError(response);
     expect(result.message).toBe("An unexpected error occurred");
   });
