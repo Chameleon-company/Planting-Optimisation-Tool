@@ -593,3 +593,42 @@
     width: 100%;
   }
 }
+/* Responsive farm management header - Task #162 */
+.page-header.farms-management-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 32px 7%;
+  position: relative;
+  text-align: left;
+}
+
+.farms-management-heading {
+  min-width: 0;
+}
+
+.farms-management-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .page-header.farms-management-header {
+    flex-direction: column;
+    gap: 20px;
+    padding: 28px 16px;
+    text-align: center;
+  }
+
+  .farms-management-actions {
+    max-width: 100%;
+  }
+
+  .farms-management-actions .farm-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .farms-management-actions button {
+    min-height: 44px;
+  }
+}

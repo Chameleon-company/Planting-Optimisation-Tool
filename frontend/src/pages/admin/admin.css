@@ -66,6 +66,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 
 .admin-header {
@@ -484,5 +485,93 @@
 
   .settings-card {
     padding: 18px;
+  }
+}
+
+/* Responsive layout improvements - Task #162 */
+@media (max-width: 768px) {
+  .admin-sidebar {
+    box-sizing: border-box;
+    flex: 0 0 190px;
+    padding: 20px 12px;
+    width: 190px;
+  }
+
+  .admin-sidebar-brand {
+    gap: 8px;
+  }
+
+  .admin-sidebar-logo {
+    height: 40px;
+    width: 40px;
+  }
+
+  .admin-sidebar-brand h2 {
+    font-size: 0.95rem;
+  }
+
+  .admin-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .admin-header-right {
+    flex-wrap: wrap;
+  }
+
+  .admin-logout-btn {
+    min-height: 44px;
+  }
+
+  .admin-content {
+    min-width: 0;
+    padding: 20px;
+  }
+
+  .admin-page-card {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 20px;
+  }
+
+  .settings-grid {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-card {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    padding: 18px;
+  }
+
+  .settings-card-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-nav-link {
+    min-height: 44px;
+  }
+}
+/* Admin touch target and tablet layout - Task #162 */
+@media (min-width: 769px) and (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .admin-nav-link {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .admin-logout-btn {
+    box-sizing: border-box;
+    min-height: 44px;
   }
 }
