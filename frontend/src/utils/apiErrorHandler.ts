@@ -15,14 +15,17 @@ export interface ParsedApiError {
   isRateLimit: boolean;
 }
 
+export interface SimpleResponse {
+  status: number;
+}
+
 /**
  * Parse raw Response + backend error json into standard error object
- * @param response fetch Response object
+ * @param response fetch Response object (duck type, only read status)
  * @param body json body returned from backend
  */
-export function parseApiError(response: Response, body?: any): ParsedApiError {
+export function parseApiError(response: SimpleResponse, body?: any): ParsedApiError {
   const status = response.status;
-  // isRateLimit strictly based on HTTP status code 429, ignore message text
   const isRateLimit = status === 429;
 
   const validationErrors: ApiValidationError[] = [];
@@ -36,7 +39,6 @@ export function parseApiError(response: Response, body?: any): ParsedApiError {
     if (body.detail) {
       detail = body.detail;
     }
-    // parse validation error array from backend
     if (Array.isArray(body.errors)) {
       body.errors.forEach((err: any) => {
         if (err.field && err.message) {
