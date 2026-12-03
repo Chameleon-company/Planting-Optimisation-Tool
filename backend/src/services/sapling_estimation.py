@@ -140,8 +140,8 @@ class SaplingEstimationService:
 
             final_grid = estimation_result["final_grid"]
             slope_values = estimation_result["slope_values"]
-            optimal_angle = estimation_result["optimal_angle"]
             aligned_count = len(final_grid)
+            optimal_angle = estimation_result["optimal_angle"] if aligned_count > 0 else None
             additional_sapling_count = max(aligned_count - baseline_tree_count, 0)
 
             if persist:
