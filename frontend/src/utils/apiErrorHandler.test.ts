@@ -1,8 +1,14 @@
-const { parseApiError } = require('./errorHandler');
+import { describe, it, expect } from '@jest/globals';
+import { parseApiError } from './errorHandler';
+
+// 只定义我们自己需要的简单结构，不碰Response
+type SimpleResponse = {
+  status: number;
+};
 
 describe('parseApiError', () => {
   it('should set isRateLimit true when status is 429', () => {
-    const response = { status: 429 };
+    const response: SimpleResponse = { status: 429 };
     const body = { message: "Too many requests" };
     const result = parseApiError(response, body);
     expect(result.isRateLimit).toBe(true);
@@ -10,7 +16,7 @@ describe('parseApiError', () => {
   });
 
   it('should set isRateLimit false for other status codes', () => {
-    const response = { status: 400 };
+    const response: SimpleResponse = { status: 400 };
     const body = { message: "Bad request", detail: "Input invalid" };
     const result = parseApiError(response, body);
     expect(result.isRateLimit).toBe(false);
@@ -18,7 +24,7 @@ describe('parseApiError', () => {
   });
 
   it('should parse validation error array correctly', () => {
-    const response = { status: 400 };
+    const response: SimpleResponse = { status: 400 };
     const body = {
       message: "Validation failed",
       errors: [
@@ -32,7 +38,7 @@ describe('parseApiError', () => {
   });
 
   it('should use default message when body is empty', () => {
-    const response = { status: 500 };
+    const response: SimpleResponse = { status: 500 };
     const result = parseApiError(response);
     expect(result.message).toBe("An unexpected error occurred");
   });
