@@ -37,7 +37,10 @@ function isValidationErrorItem(val: unknown): val is { field: unknown; message: 
  * @param response fetch Response object (duck type, only read status)
  * @param body json body returned from backend
  */
-export function parseApiError(response: SimpleResponse, body?: unknown): ParsedApiError {
+export function parseApiError(
+  response: SimpleResponse,
+  body?: unknown
+): ParsedApiError {
   const status = response.status;
   const isRateLimit = status === 429;
 
@@ -71,10 +74,14 @@ export function parseApiError(response: SimpleResponse, body?: unknown): ParsedA
     // 校验错误数组
     if ("errors" in body && Array.isArray(body.errors)) {
       body.errors.forEach((err) => {
-        if (isValidationErrorItem(err) && isString(err.field) && isString(err.message)) {
+        if (
+          isValidationErrorItem(err) &&
+          isString(err.field) &&
+          isString(err.message)
+        ) {
           validationErrors.push({
             field: err.field,
-            message: err.message
+            message: err.message,
           });
         }
       });
@@ -86,6 +93,6 @@ export function parseApiError(response: SimpleResponse, body?: unknown): ParsedA
     message,
     detail,
     validationErrors,
-    isRateLimit
+    isRateLimit,
   };
 }
