@@ -8,24 +8,26 @@ describe("parseApiError", () => {
 
   it("uses standard string detail as main message when no other message exists", () => {
     const res = { status: 400 };
-    const body = { detail: "Field value is invalid" };
+    const body = {
+      detail: "Field value is invalid",
+    };
     const result = parseApiError(res, body);
     expect(result.message).toBe("Field value is invalid");
     expect(result.detail).toBe("Field value is invalid");
   });
-  
+
   it("uses structured detail {code,message}", () => {
-  const res = { status: 400 };
-  const body = {
-    detail: {
-      code: "VALIDATION_FAILED",
-      message: "Structured error message",
-    },
-  };
-  const result = parseApiError(res, body);
-  expect(result.message).toBe("Structured error message");
-  expect(result.detail).toBe("Structured error message");
-});
+    const res = { status: 400 };
+    const body = {
+      detail: {
+        code: "VALIDATION_FAILED",
+        message: "Structured error message",
+      },
+    };
+    const result = parseApiError(res, body);
+    expect(result.message).toBe("Structured error message");
+    expect(result.detail).toBe("Structured error message");
+  });
 
   it("reads validation error array", () => {
     const res = { status: 400 };
@@ -43,7 +45,9 @@ describe("parseApiError", () => {
 
   it("marks 429 as rate limit with custom message", () => {
     const res = { status: 429 };
-    const body = { message: "Too many requests, please retry later" };
+    const body = {
+      message: "Too many requests, please retry later",
+    };
     const result = parseApiError(res, body);
     expect(result.isRateLimit).toBe(true);
     expect(result.message).toBe("Too many requests, please retry later");
@@ -63,7 +67,10 @@ describe("parseApiError", () => {
 
   it("keeps body.message when it already exists, even with detail present", () => {
     const res = { status: 400 };
-    const body = { message: "Request failed", detail: "extra detail info" };
+    const body = {
+      message: "Request failed",
+      detail: "extra detail info",
+    };
     const result = parseApiError(res, body);
     expect(result.message).toBe("Request failed");
     expect(result.detail).toBe("extra detail info");
