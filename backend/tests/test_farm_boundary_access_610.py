@@ -2,6 +2,7 @@
 
 from geoalchemy2.elements import WKTElement
 from httpx import AsyncClient
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.boundaries import FarmBoundary
@@ -15,8 +16,8 @@ FARM_DATA = {
     "ph": 6.5,
     "soil_texture_id": 1,
     "area_ha": 5.0,
-    "latitude": -8.5,
-    "longitude": 126.5,
+    "latitude": 0.005,
+    "longitude": 0.005,
     "coastal": False,
     "riparian": False,
     "nitrogen_fixing": False,
@@ -27,7 +28,7 @@ FARM_DATA = {
 
 
 async def _create_farm_with_boundary(db: AsyncSession, owner: User) -> int:
-    """Create a farm with a real boundary, owned only by this user."""
+    """Create a synthetic farm boundary owned only by this user."""
     farm = Farm(**FARM_DATA)
     farm.owners = [owner]
     db.add(farm)
@@ -37,7 +38,8 @@ async def _create_farm_with_boundary(db: AsyncSession, owner: User) -> int:
         id=farm.id,
         external_id=farm.id,
         boundary=WKTElement(
-            "MULTIPOLYGON (((126.67 -8.56, 126.68 -8.56, 126.68 -8.57, 126.67 -8.56)))",
+            # Artificial coordinates; not sourced from any real farm.
+            "MULTIPOLYGON (((0 0, 0.01 0, 0.01 0.01, 0 0.01, 0 0)))",
             srid=4326,
         ),
     )
@@ -77,3 +79,65 @@ async def test_boundary_supervisor_and_admin_can_read_unowned_farm(
         response = await async_client.get(f"/farms/{farm_id}/boundary", headers=headers)
         assert response.status_code == 200, response.text
         assert response.json()["properties"]["farm_id"] == farm_id
+
+
+async def test_boundary_officer_can_read_owned_farm(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_officer_user: User,
+    officer_auth_headers: dict,
+    setup_soil_texture,
+):
+    """An officer can access a boundary belonging to their own farm."""
+    farm_id = await _create_farm_with_boundary(async_session, test_officer_user)
+
+    response = await async_client.get(
+        f"/farms/{farm_id}/boundary",
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["properties"]["farm_id"] == farm_id
+
+
+async def test_boundary_missing_farm_matches_unowned_response(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    officer_auth_headers: dict,
+    setup_soil_texture,
+):
+    """Missing and inaccessible farms must return the same error."""
+    unowned_farm_id = await _create_farm_with_boundary(async_session, test_admin_user)
+
+    max_id = await async_session.scalar(select(func.max(Farm.id)))
+    missing_farm_id = (max_id or 0) + 1
+
+    unowned_response = await async_client.get(
+        f"/farms/{unowned_farm_id}/boundary",
+        headers=officer_auth_headers,
+    )
+
+    missing_response = await async_client.get(
+        f"/farms/{missing_farm_id}/boundary",
+        headers=officer_auth_headers,
+    )
+
+    assert unowned_response.status_code == 404
+    assert missing_response.status_code == 404
+    assert unowned_response.json()["detail"] == "Farm not found."
+    assert missing_response.json() == unowned_response.json()
+
+
+async def test_boundary_requires_authentication(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_officer_user: User,
+    setup_soil_texture,
+):
+    """Unauthenticated requests cannot access an existing boundary."""
+    farm_id = await _create_farm_with_boundary(async_session, test_officer_user)
+
+    response = await async_client.get(f"/farms/{farm_id}/boundary")
+
+    assert response.status_code == 401, response.text
