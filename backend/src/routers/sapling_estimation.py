@@ -41,8 +41,8 @@ async def get_sapling_estimation(
     - results: per-farm items, each with farm_id, status, an optional message
       on failure and on success, pre_slope_count,
       - aligned_count: total suitable planting capacity before baseline trees
-      - baseline_tree_count: established trees already on the farm
-      - additional_sapling_count: remaining capacity after baseline trees
+      - baseline_tree_count: established trees already on the farm, or null if not recorded
+      - additional_sapling_count: remaining capacity after baseline trees (null count is treated as 0)
         optimal_angle, rotation_average, rotation_std_dev
 
     Requires OFFICER role or higher.

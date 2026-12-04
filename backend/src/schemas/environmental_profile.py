@@ -9,13 +9,14 @@ from src.schemas.constants import (
     TEMPERATURE_MAX,
     TEMPERATURE_MIN,
 )
-from src.schemas.farm import FarmBase
+from src.schemas.farm import BaselineTreeCountField, FarmBase
 
 
 class FarmProfileResponse(FarmBase):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
     status: str = "success"
     id: Optional[int] = None
+    baseline_tree_count: BaselineTreeCountField = None
     data_source: Optional[str] = None
 
     rainfall_mm: Optional[int] = None
