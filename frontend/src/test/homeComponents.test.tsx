@@ -17,9 +17,6 @@ describe("AboutSection", () => {
     // Render AboutSection with mock props
     render(
       <AboutSection
-        logoSrc="/logo.svg"
-        logoAlt="Test Logo"
-        tagline="A tool by xpandFoundation"
         title="About Us"
         description="We help farmers discover the best tree species."
       />

@@ -25,9 +25,6 @@ function HomePage() {
 
         {/* AboutSection component, hand values to component and display */}
         <AboutSection
-          logoSrc="/assets/images/logo2.svg"
-          logoAlt="Planting Optimisation Tool Logo"
-          tagline="A tool developed in partnership with xPand Foundation and the Rai Matak project."
           description="We help farmers and agronomists in Timor-Leste make better planting decisions by providing environmental profiles and recommending suitable tree species, soil conditions, and sapling quantities to improve productivity and support long-term sustainability."
           title="About Us"
         />
