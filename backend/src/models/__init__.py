@@ -1,4 +1,5 @@
 from src.models.agroforestry_type import AgroforestryType
+from src.models.approval_request import ApprovalRequest
 from src.models.association import (
     farm_agroforestry_association,
     species_agroforestry_association,
@@ -34,6 +35,7 @@ __all__ = [
     "Recommendation",
     "AuditLog",
     "AuthToken",
+    "ApprovalRequest",
     "PlantingEstimate",
     "SpeciesExclusionRule",
     "SpeciesDependency",
