@@ -118,7 +118,7 @@ export default function CombinedFarmMap({ results, spacingY = 3 }: Props) {
       <MapContainer
         center={[0, 0]}
         zoom={2}
-        style={{ height: "800px", width: "100%" }}
+        style={{ height: "clamp(350px, 75vh, 800px)", width: "100%" }}
         scrollWheelZoom={false}
         maxZoom={22}
       >
