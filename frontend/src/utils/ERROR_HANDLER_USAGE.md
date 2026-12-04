@@ -2,7 +2,7 @@
 This utility is designed to work with the project's native fetch-based apiFetch.ts, no Axios dependency required.
 
 ## Import
-import { parseApiError } from './errorHandler';
+import { parseApiError } from "./apiErrorHandler";
 
 ## Example Usage
 This example shows how to catch API errors, parse them, and display feedback to users on the frontend.
