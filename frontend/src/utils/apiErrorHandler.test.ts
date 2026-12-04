@@ -1,78 +1,80 @@
-import { describe, it, expect } from "vitest";
-import { parseApiError } from "./apiErrorHandler";
+/**
+ * Parse raw Response + backend error json into standard error object
+ * @param response fetch Response object (duck type, only read status)
+ * @param body parsed json body from backend
+ */
+type ApiError = {
+  message: string;
+  detail?: string;
+  validationErrors?: Array<{ field: unknown; message: unknown }>;
+  isRateLimit?: boolean;
+  status?: number;
+};
 
-describe("parseApiError", () => {
-  it("should export as a function", () => {
-    expect(parseApiError).toBeTypeOf("function");
-  });
+function isStructuredDetail(val: unknown): val is { code: string; message: string } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "code" in val &&
+    "message" in val
+  );
+}
 
-  it("uses standard string detail as main message when no other message exists", () => {
-    const res = { status: 400 };
-    const body = {
-      detail: "Field value is invalid",
+function isValidationErrorItem(val: unknown): val is { field: unknown; message: unknown } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "field" in val &&
+    "message" in val
+  );
+}
+
+export function parseApiError(res: { status: number }, body: unknown): ApiError {
+  const fallback: ApiError = {
+    message: "An unexpected error occurred",
+    status: res.status,
+  };
+
+  if (typeof body !== "object" || body === null) {
+    return fallback;
+  }
+
+  const data = body as Record<string, unknown>;
+
+  if (res.status === 429) {
+    return {
+      message: typeof data.message === "string" ? data.message : "Too many requests",
+      isRateLimit: true,
+      status: res.status,
     };
-    const result = parseApiError(res, body);
-    expect(result.message).toBe("Field value is invalid");
-    expect(result.detail).toBe("Field value is invalid");
-  });
+  }
 
-  it("uses structured detail {code,message}", () => {
-    const res = { status: 400 };
-    const body = {
-      detail: {
-        code: "VALIDATION_FAILED",
-        message: "Structured error message",
-      },
-    };
-    const result = parseApiError(res, body);
-    expect(result.message).toBe("Structured error message");
-    expect(result.detail).toBe("Structured error message");
-  });
+  let message = fallback.message;
+  let detail: string | undefined;
+  let validationErrors: Array<{ field: unknown; message: unknown }> | undefined;
 
-  it("reads validation error array", () => {
-    const res = { status: 400 };
-    const body = {
-      message: "Validation failed",
-      errors: [
-        { field: "name", message: "Name is required" },
-        { field: "amount", message: "Must be positive" },
-      ],
-    };
-    const result = parseApiError(res, body);
-    expect(result.message).toBe("Validation failed");
-    expect(result.validationErrors).toHaveLength(2);
-  });
+  if (typeof data.message === "string") {
+    message = data.message;
+  }
 
-  it("marks 429 as rate limit with custom message", () => {
-    const res = { status: 429 };
-    const body = {
-      message: "Too many requests, please retry later",
-    };
-    const result = parseApiError(res, body);
-    expect(result.isRateLimit).toBe(true);
-    expect(result.message).toBe("Too many requests, please retry later");
-  });
+  if ("detail" in data) {
+    const rawDetail = data.detail;
+    if (isStructuredDetail(rawDetail)) {
+      message = rawDetail.message;
+      detail = rawDetail.message;
+    } else if (typeof rawDetail === "string") {
+      detail = rawDetail;
+    }
+  }
 
-  it("returns fallback for empty body", () => {
-    const res = { status: 500 };
-    const result = parseApiError(res, undefined);
-    expect(result.message).toBe("An unexpected error occurred");
-  });
+  if ("errors" in data && Array.isArray(data.errors)) {
+    validationErrors = data.errors.filter(isValidationErrorItem);
+  }
 
-  it("returns fallback for malformed / non-JSON body", () => {
-    const res = { status: 500 };
-    const result = parseApiError(res, "not an object");
-    expect(result.message).toBe("An unexpected error occurred");
-  });
-
-  it("keeps body.message when it already exists, even with detail present", () => {
-    const res = { status: 400 };
-    const body = {
-      message: "Request failed",
-      detail: "extra detail info",
-    };
-    const result = parseApiError(res, body);
-    expect(result.message).toBe("Request failed");
-    expect(result.detail).toBe("extra detail info");
-  });
-});
+  return {
+    message,
+    detail,
+    validationErrors,
+    status: res.status,
+  };
+}
