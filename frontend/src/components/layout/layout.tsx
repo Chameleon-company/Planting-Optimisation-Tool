@@ -63,7 +63,7 @@ export default function MainLayout() {
                 `nav-link ${isActive ? "active" : ""}`
               }
             >
-              Agroforestry Recommendation
+              Recommendations
             </NavLink>
             <NavLink
               to="/calculator"
@@ -72,7 +72,7 @@ export default function MainLayout() {
                 `nav-link ${isActive ? "active" : ""}`
               }
             >
-              Sapling Calculator
+              Calculator
             </NavLink>
             <NavLink
               to="/profile"
@@ -81,7 +81,7 @@ export default function MainLayout() {
                 `nav-link ${isActive ? "active" : ""}`
               }
             >
-              Environmental Profile
+              Profile
             </NavLink>
             <NavLink
               to="/species"
@@ -133,6 +133,13 @@ export default function MainLayout() {
         <Outlet />
       </main>
 
+      <img
+        src="/assets/images/footer-growth-right.svg"
+        alt=""
+        className={`footer-decoration ${isHome ? "" : "inner-footer-decoration"}`}
+        aria-hidden="true"
+      />
+
       <footer className="site-footer">
         <div className="footer-inner">
           <div className="footer-col footer-brand">
@@ -151,22 +158,20 @@ export default function MainLayout() {
             </div>
           </div>
           <div className="footer-col">
-            <div className="footer-heading">Explore</div>
             <ul className="footer-links">
               <li>
                 <NavLink to="/">Home</NavLink>
               </li>
               <li>
-                <NavLink to="/recommendation">
-                  Agroforestry Recommendation
-                </NavLink>
+                <NavLink to="/recommendation">Recommendations</NavLink>
               </li>
               <li>
-                <NavLink to="/calculator">Sapling Calculator</NavLink>
+                <NavLink to="/calculator">Calculator</NavLink>
               </li>
               <li>
-                <NavLink to="/profile">Environmental Profile</NavLink>
+                <NavLink to="/profile">Profile</NavLink>
               </li>
+
               <li>
                 <NavLink to="/species">Species</NavLink>
               </li>
