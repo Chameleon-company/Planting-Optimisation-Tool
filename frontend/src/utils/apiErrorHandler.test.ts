@@ -16,7 +16,9 @@ describe("parseApiError", () => {
 
   it("uses structured detail {code,message}", () => {
     const res = { status: 400 };
-    const body = { detail: { code: "VALIDATION_FAILED", message: "Structured error message" } };
+    const body = {
+      detail: { code: "VALIDATION_FAILED", message: "Structured error message" },
+    };
     const result = parseApiError(res, body);
     expect(result.message).toBe("Structured error message");
     expect(result.detail).toBe("Structured error message");
@@ -28,8 +30,8 @@ describe("parseApiError", () => {
       message: "Validation failed",
       errors: [
         { field: "name", message: "Name is required" },
-        { field: "amount", message: "Must be positive" }
-      ]
+        { field: "amount", message: "Must be positive" },
+      ],
     };
     const result = parseApiError(res, body);
     expect(result.message).toBe("Validation failed");
