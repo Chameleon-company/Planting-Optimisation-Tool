@@ -13,16 +13,19 @@ describe("parseApiError", () => {
     expect(result.message).toBe("Field value is invalid");
     expect(result.detail).toBe("Field value is invalid");
   });
-
+  
   it("uses structured detail {code,message}", () => {
-    const res = { status: 400 };
-    const body = {
-      detail: { code: "VALIDATION_FAILED", message: "Structured error message" },
-    };
-    const result = parseApiError(res, body);
-    expect(result.message).toBe("Structured error message");
-    expect(result.detail).toBe("Structured error message");
-  });
+  const res = { status: 400 };
+  const body = {
+    detail: {
+      code: "VALIDATION_FAILED",
+      message: "Structured error message",
+    },
+  };
+  const result = parseApiError(res, body);
+  expect(result.message).toBe("Structured error message");
+  expect(result.detail).toBe("Structured error message");
+});
 
   it("reads validation error array", () => {
     const res = { status: 400 };
