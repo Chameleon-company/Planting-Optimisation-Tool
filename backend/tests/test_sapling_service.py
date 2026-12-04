@@ -60,7 +60,8 @@ async def _add_farm(async_session, boundary_wkt, baseline_tree_count=0):  # farm
     return farm
 
 
-@pytest.mark.parametrize("baseline_tree_count", [0, 3, 1_000_000])
+# None is a count that was never recorded; the calculation treats it as 0
+@pytest.mark.parametrize("baseline_tree_count", [None, 0, 3, 1_000_000])
 async def test_run_estimation_basic(async_session, baseline_tree_count):
     await async_session.execute(text("TRUNCATE dem_table RESTART IDENTITY;"))
     await async_session.execute(DEM_INSERT)
@@ -82,7 +83,7 @@ async def test_run_estimation_basic(async_session, baseline_tree_count):
     assert result["aligned_count"] > 0
     assert result["baseline_tree_count"] == baseline_tree_count
     assert result["additional_sapling_count"] == max(
-        result["aligned_count"] - baseline_tree_count,
+        result["aligned_count"] - (baseline_tree_count or 0),
         0,
     )
     assert result["additional_sapling_count"] >= 0

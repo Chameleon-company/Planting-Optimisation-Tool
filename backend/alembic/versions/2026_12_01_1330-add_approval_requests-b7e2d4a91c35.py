@@ -1,7 +1,7 @@
 """add approval requests
 
 Revision ID: b7e2d4a91c35
-Revises: a3f1c9d27b64
+Revises: b4c6f5f3f3f2
 Create Date: 2026-12-01 13:30:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'b7e2d4a91c35'
-down_revision: Union[str, Sequence[str], None] = 'a3f1c9d27b64'
+down_revision: Union[str, Sequence[str], None] = 'b4c6f5f3f3f2'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
