@@ -142,7 +142,9 @@ class SaplingEstimationService:
             slope_values = estimation_result["slope_values"]
             optimal_angle = estimation_result["optimal_angle"]
             aligned_count = len(final_grid)
-            additional_sapling_count = max(aligned_count - baseline_tree_count, 0)
+            # A count that was never recorded (None) is treated as no existing trees.
+            # baseline_tree_count itself stays None in the result so reports can say "Not recorded".
+            additional_sapling_count = max(aligned_count - (baseline_tree_count or 0), 0)
 
             if persist:
                 # Clear old results

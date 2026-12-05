@@ -51,7 +51,7 @@ erDiagram
     INTEGER soil_texture_id FK
     FLOAT area_ha
     BOOLEAN bank_stabilising
-    INTEGER baseline_tree_count
+    INTEGER baseline_tree_count "nullable"
     BOOLEAN coastal
     INTEGER elevation_m
     BOOLEAN elevation_m_imputed
