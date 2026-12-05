@@ -6,6 +6,7 @@ from sqlalchemy import update
 
 from src.models.user import User
 from src.utils.security import get_password_hash
+from src.models.audit_log import AuditLog
 
 pytestmark = pytest.mark.asyncio
 
@@ -486,3 +487,28 @@ async def test_last_admin_cannot_demote_themselves(
 
     await async_session.refresh(test_admin_user)
     assert test_admin_user.role == "admin"
+
+
+async def test_sole_admin_role_change_is_audit_logged_as_bypass(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    test_officer_user: User,
+    admin_auth_headers: dict,
+):
+    # make this admin the only active one so the change is a bypass
+    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
+    await async_session.flush()
+
+    response = await async_client.put(
+        f"/users/{test_officer_user.id}",
+        json={"role": "supervisor"},
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["role"] == "supervisor"
+
+    result = await async_session.execute(select(AuditLog).where(AuditLog.event_type == "role_change"))
+    log = result.scalars().first()
+    assert log is not None
+    assert "bypass" in log.details

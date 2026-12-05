@@ -95,7 +95,10 @@ async def update_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
     # only run the guard if the role is actually changing
-    if user.role is not None and user.role != Role(target.role):
+    old_role = target.role
+    role_changed = user.role is not None and user.role != Role(old_role)
+    is_bypass = False
+    if role_changed:
         target_is_active_admin = is_active_admin(
             target.role,
             is_approved=target.is_approved,
@@ -126,12 +129,22 @@ async def update_user(
         # todo create an approval request here once the request endpoints land in pr 4
         if decision.outcome == Outcome.REQUEST:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This role change needs approval from a second admin")
+
+        is_bypass = decision.outcome == Outcome.BYPASS
     try:
         db_user = await user_service.update_user(db, user_id, user)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     if db_user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    if role_changed:
+        await authentication_service.log_audit_event(
+            db=db,
+            user_id=current_user.id,
+            event_type="role_change",
+            details=f"User {current_user.email} changed role of {db_user.email} from {old_role} to {db_user.role}" + (" (single admin bypass)" if is_bypass else ""),
+        )
     return db_user
 
 
