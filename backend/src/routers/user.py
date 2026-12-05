@@ -8,7 +8,9 @@ from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from sqlalchemy import func, select
+from src.schemas.constants import ApprovalAction
+from src.services.approval_rules import is_active_admin, decide, Outcome
 from src.database import get_db_session
 from src.dependencies import get_current_user, require_ownership_or_admin, require_role
 from src.models.user import User
@@ -88,6 +90,42 @@ async def update_user(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_role(Role.ADMIN)),
 ):
+    target = await user_service.get_user_by_id(db, user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    # only run the guard if the role is actually changing
+    if user.role is not None and user.role != Role(target.role):
+        target_is_active_admin = is_active_admin(
+            target.role,
+            is_approved=target.is_approved,
+            is_verified=target.is_verified,
+            is_active=target.is_active,
+        )
+        result = await db.execute(
+            select(func.count())
+            .select_from(User)
+            .where(
+                User.role == Role.ADMIN,
+                User.is_approved.is_(True),
+                User.is_verified.is_(True),
+                User.is_active.is_(True),
+            )
+        )
+        active_admin_count = result.scalar_one()
+
+        decision = decide(
+            ApprovalAction.CHANGE_ROLE,
+            new_role=user.role,
+            target_is_active_admin=target_is_active_admin,
+            active_admin_count=active_admin_count,
+        )
+
+        if decision.outcome == Outcome.DENIED:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=decision.error_code)
+        # todo create an approval request here once the request endpoints land in pr 4
+        if decision.outcome == Outcome.REQUEST:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This role change needs approval from a second admin")
     try:
         db_user = await user_service.update_user(db, user_id, user)
     except ValueError as e:
