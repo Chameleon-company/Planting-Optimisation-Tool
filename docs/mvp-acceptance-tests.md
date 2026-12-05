@@ -31,6 +31,7 @@ Other requirements, including the VPA-level plan (BR-25) and bulk reports (#617)
 ### Environment
 
 - Run the tests on the environment agreed with the Project Lead.
+- Never run these tests on the live production site. Several tests import files or edit farms.
 - Tests that use real data (marked **Staging only**) are run only on the private staging environment, where the Project Lead loads the data. Testers use app logins, never the data files.
 
 ### Test accounts
@@ -51,10 +52,13 @@ Use synthetic (made-up) data only. The synthetic dataset should include these fa
 | Farm D | No agroforestry practice or crops recorded |
 | Farm E | A different farmer from Farm A |
 | Farm F | No linked farmer |
+| Farm G | A linked farmer ID, but not linked to the Officer test account |
 
-Officers can only open their own farms, so link Farms A to F to the Officer test account.
+Officers can only open their own farms, so link Farms A to F to the Officer test account. Do not link Farm G to the Officer.
 
 Record the actual farm IDs used in the results summary at the end.
+
+AT-01-3, AT-02-1, AT-02-4 and AT-02-5 change Farm A. Restore Farm A's original values after each of these tests, or reload the synthetic data before each run, so later tests are not affected.
 
 ### Recording results
 
@@ -81,9 +85,9 @@ For each test, record:
 |---|---|---|---|---|---|
 | AT-02-1 | Admin | 1. Open **Farms** and edit Farm A.<br>2. Enter a baseline tree count of 120 and save.<br>3. Reopen Farm A. | The count shows 120. | | |
 | AT-02-2 | Admin | 1. Edit Farm A.<br>2. Try entering -5, then 12.5, then "abc". | Each value is rejected with a clear message, and nothing is saved. | | |
-| AT-02-3 | Officer | 1. Open **Farms** and try to edit Farm A's baseline tree count. | The Officer cannot change the count. | | |
+| AT-02-3 | Supervisor, then Officer | 1. Open **Farms** and try to edit Farm A's baseline tree count. | Neither role can change the count. | | |
 | AT-02-4 | Admin | 1. Open the **Sapling Calculator** for Farm A and note the additional capacity.<br>2. Change the baseline tree count by 50 and save.<br>3. Run the calculator again. | Additional capacity goes down by 50. It never drops below 0, even when the count is larger than the farm's capacity. | | |
-| AT-02-5 | Admin | 1. Look at a farm whose count has not been entered. | It is shown as agreed in #651 ("not recorded" or 0). | | |
+| AT-02-5 | Admin | 1. Register a new farm, then open it.<br>2. Edit Farm A, clear its baseline tree count and save.<br>3. Download Farm A's PDF report. | The register form has no baseline tree count field, and the new farm's count shows "Not recorded", not 0. Farm A's count also shows "Not recorded". The report says "Not recorded", with a note that the capacity assumes no existing trees. | | |
 | AT-02-6 | Admin<br>**Staging only** | 1. Compare the baseline counts for the Product Owner's test farms with the reference counts, as described in #653. | Counts meet the accuracy target agreed in #654. Only summary results are recorded here. | | |
 
 ## BR-03: Additional planting capacity per species
@@ -105,21 +109,22 @@ For each test, record:
 | AT-04-2 | Admin | 1. Import the same file again. | No duplicates are created. | | |
 | AT-04-3 | Admin | 1. Import a synthetic file with an extra column, such as a farmer name or payment details. | The extra column is not stored anywhere in the app. | | |
 | AT-04-4 | Supervisor, then Officer | 1. Try to import the CSV file. | Neither role can run the import. | | |
-| AT-04-5 | Admin | 1. Download Farm A's PDF report. | It shows the agreed farm ID (see #647) and Farm A's farmer ID. It no longer shows an app user's name as "Farm Owner". | | |
+| AT-04-5 | Admin | 1. Download Farm A's PDF report. | It shows Farm A's farm ID and farmer ID from the import (see #647). It no longer shows an app user's name as "Farm Owner". | | |
 | AT-04-6 | Admin | 1. Download the reports for Farm A and Farm E. | Each report shows its own farmer's ID. | | |
 | AT-04-7 | Admin | 1. Download Farm F's report. | The farmer ID shows "Not recorded". | | |
 
 ## BR-34: Privacy rules for farmer details
 
-The roles that may see farmer IDs are agreed in #647. Fill in the expected result for each role once that is decided.
+The rules for who may see farmer IDs and names are agreed in #647.
 
 | ID | Log in as | Steps | Expected result | Result | Comments |
 |---|---|---|---|---|---|
-| AT-34-1 | Admin, Supervisor, Officer | 1. Open Farm A in **Farms**.<br>2. Search for Farm A.<br>3. Download Farm A's PDF report. | Each role sees the farmer ID only if #647 allows it, in all three places. | | |
+| AT-34-1 | Admin, Supervisor, Officer | 1. Open Farm A in **Farms**.<br>2. Search for Farm A.<br>3. Download Farm A's PDF report. | All three roles see Farm A's farmer ID in all three places: the Admin and Supervisor because they can see it on any farm they can access, and the Officer because Farm A is linked to them. | | |
 | AT-34-2 | Logged out | 1. Try to open a farm or a report without logging in. | Nothing is shown, and you are asked to log in. | | |
 | AT-34-3 | Admin | 1. Download reports for Farms A, E and F. | No report contains a farmer name. | | |
 | AT-34-4 | Admin | 1. Import or edit farmer details.<br>2. Open **Admin**, then **Logs**. | The log entries do not contain farmer IDs or farmer names. | | |
-| AT-34-5 | Admin, then Supervisor | 1. Only if farmer names are added later: open a farm that has a farmer name. | Only the Admin sees the name. | | |
+| AT-34-5 | Admin, then Supervisor | 1. Only if farmer names are added later: open a farm that has a farmer name. | Only the Admin sees the name. The Supervisor does not see it on the farm page, in search or in the report, and sees nothing in its place. | | |
+| AT-34-6 | Officer | 1. Note Farm G's farm ID (ask the Admin).<br>2. Try to open Farm G in **Farms**.<br>3. Search for Farm G.<br>4. Try to download Farm G's PDF report. | The Officer does not see Farm G's farmer ID anywhere, and nothing appears in its place. If the Officer cannot open or find Farm G at all, this also passes. | | |
 
 ## BR-05: Boundary map and future planting capacity in the report
 
@@ -148,9 +153,9 @@ The expected results follow the rules agreed with the Product Owner in #641.
 |---|---|---|---|---|---|
 | AT-36-1 | Developer | 1. Follow the local setup steps in the README on a fresh copy of the repository. | Setup loads synthetic data only, and the app works. | | |
 | AT-36-2 | Developer | 1. Run the backend, data science, GIS and frontend automated tests. | All tests pass using synthetic data. | | |
-| AT-36-3 | Project Lead | 1. Confirm the data clean-up agreed with the Product Owner is complete. | The Project Lead confirms it in writing. | | |
-| AT-36-4 | Developer | 1. On a test branch, try to commit a farm data file. | The automated check blocks the commit. | | |
-| AT-36-5 | Not logged in<br>**Staging only** | 1. Try to register a new account on staging. | Public sign-up is turned off. Only invited users can log in. | | |
+| AT-36-3 | Project Lead | 1. Confirm the data-handling actions agreed with the Product Owner are complete. | The Project Lead confirms it in writing. | | |
+| AT-36-4 | Developer | 1. On a test branch, try to commit a farm data file. | The automated check blocks the commit. | Blocked | Waiting on #670. |
+| AT-36-5 | Not logged in<br>**Staging only** | 1. Try to register a new account on staging. | Public sign-up is turned off. Only invited users can log in. | Blocked | Waiting on #671. |
 
 ## BR-06: Working end to end
 
@@ -170,7 +175,7 @@ The expected results follow the rules agreed with the Product Owner in #641.
 | BR-02 | 6 | | | | |
 | BR-03 | 6 | | | | |
 | BR-04 | 7 | | | | |
-| BR-34 | 5 | | | | |
+| BR-34 | 6 | | | | |
 | BR-05 | 3 | | | | |
 | BR-35 | 6 | | | | |
 | BR-36 | 5 | | | | |
