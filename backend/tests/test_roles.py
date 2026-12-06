@@ -1,12 +1,12 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import update
 
+from src.models.audit_log import AuditLog
 from src.models.user import User
 from src.utils.security import get_password_hash
-from src.models.audit_log import AuditLog
 
 pytestmark = pytest.mark.asyncio
 

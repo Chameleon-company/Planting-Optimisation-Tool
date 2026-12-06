@@ -7,16 +7,17 @@ All business logic is delegated to services.user.
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
-from src.schemas.constants import ApprovalAction
-from src.services.approval_rules import is_active_admin, decide, Outcome
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.database import get_db_session
 from src.dependencies import get_current_user, require_ownership_or_admin, require_role
 from src.models.user import User
+from src.schemas.constants import ApprovalAction
 from src.schemas.user import Role, UserApprove, UserCreate, UserRead, UserUpdate
 from src.services import authentication as authentication_service
 from src.services import user as user_service
+from src.services.approval_rules import Outcome, decide, is_active_admin
 
 router = APIRouter(prefix="/users", tags=["users"])
 
