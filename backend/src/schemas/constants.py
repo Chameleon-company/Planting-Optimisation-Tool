@@ -23,6 +23,15 @@ class ApprovalAction(str, Enum):
     DEACTIVATE_USER = "deactivate_user"
 
 
+class ApprovalStatus(str, Enum):
+    """Where an approval request stands."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+
+
 class SoilTextureID(IntEnum):
     SAND = 1
     LOAMY_SAND = 2
