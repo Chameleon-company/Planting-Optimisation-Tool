@@ -8,6 +8,7 @@ This module provides API endpoints for user authentication and authorization:
 All endpoints use JWT tokens for stateless authentication.
 """
 
+import logging
 from typing import List
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
@@ -33,6 +34,7 @@ from src.services.authentication import (
 from src.services.email_service import send_email
 from src.utils.security import get_password_hash, validate_password, verify_password
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
@@ -141,6 +143,13 @@ async def login_for_access_token(
             await send_verification_email_for_user(db, existing_user)
             await db.commit()
 
+            await authentication_service.log_audit_event(
+                db=db,
+                user_id=existing_user.id,
+                event_type="login_failed",
+                details="outcome=failure reason=email_not_verified",
+            )
+
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Email not verified. A new verification email has been sent.",
@@ -152,6 +161,20 @@ async def login_for_access_token(
         )
 
     if not user:
+        normalized_email = form_data.username.strip().lower()
+        result = await db.execute(select(User).where(User.email == normalized_email))
+        existing_user = result.scalar_one_or_none()
+
+        if existing_user:
+            await authentication_service.log_audit_event(
+                db=db,
+                user_id=existing_user.id,
+                event_type="login_failed",
+                details="outcome=failure reason=invalid_credentials",
+            )
+        else:
+            logger.warning("event_type=login_failed outcome=failure reason=unknown_account")
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
@@ -159,18 +182,38 @@ async def login_for_access_token(
         )
 
     if not user.is_approved:
+        await authentication_service.log_audit_event(
+            db=db,
+            user_id=user.id,
+            event_type="login_failed",
+            details="outcome=failure reason=pending_approval",
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account is awaiting admin approval.",
         )
 
     if not user.is_active:
+        await authentication_service.log_audit_event(
+            db=db,
+            user_id=user.id,
+            event_type="login_failed",
+            details="outcome=failure reason=account_deactivated",
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account has been deactivated.",
         )
 
     access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
+
+    await authentication_service.log_audit_event(
+        db=db,
+        user_id=user.id,
+        event_type="login",
+        details="outcome=success",
+    )
+
     return {"access_token": access_token, "token_type": "bearer"}
 
 
@@ -204,6 +247,13 @@ async def register_user(request: Request, user: UserCreate, background_tasks: Ba
     db.add(db_user)
     await db.commit()
     await db.refresh(db_user)
+
+    await authentication_service.log_audit_event(
+        db=db,
+        user_id=db_user.id,
+        event_type="user_register",
+        details="outcome=success",
+    )
 
     token = await create_auth_token(
         db,
@@ -318,6 +368,12 @@ async def verify_email(
     await mark_token_used(db, token_obj)
 
     await db.commit()
+    await authentication_service.log_audit_event(
+        db=db,
+        user_id=user.id,
+        event_type="email_verified",
+        details="outcome=success",
+    )
 
     return {"message": "Email verified successfully"}
 
@@ -352,6 +408,13 @@ async def forgot_password(
             recipient=user.email,
             body=f"Click this link to reset your password:\n{reset_link}",
             html_body=f'<p>Click this link to reset your password:</p><p><a href="{reset_link}">{reset_link}</a></p>',
+        )
+
+        await authentication_service.log_audit_event(
+            db=db,
+            user_id=user.id,
+            event_type="password_reset_requested",
+            details="outcome=success",
         )
 
     return {"message": "If an account with that email exists, a password reset email has been sent."}
@@ -418,5 +481,11 @@ async def reset_password(
 
     await mark_token_used(db, token_obj)
     await db.commit()
+    await authentication_service.log_audit_event(
+        db=db,
+        user_id=user.id,
+        event_type="password_reset_completed",
+        details="outcome=success",
+    )
 
     return {"message": "Password reset successfully"}

@@ -5,6 +5,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from src.models.audit_log import AuditLog
 from src.models.auth_token import AuthToken
 from src.models.user import User
 from src.services.authentication import create_auth_token, hash_token
@@ -42,8 +43,25 @@ async def test_register_user(async_client: AsyncClient, async_session: AsyncSess
     assert db_user.email == "registration_test_user@test.com"
     assert db_user.is_verified is False
 
+    # Verify that registration generates an audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == db_user.id,
+            AuditLog.event_type == "user_register",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
 
-async def test_login_for_access_token(async_client: AsyncClient, test_admin_user: User):
+    assert audit_log is not None
+    assert audit_log.details == "outcome=success"
+    assert db_user.email not in audit_log.details
+
+
+async def test_login_for_access_token(
+    async_client: AsyncClient,
+    test_admin_user: User,
+    async_session: AsyncSession,
+):
     """Test successful login via /auth/token endpoint.
 
     Verifies that:
@@ -59,9 +77,24 @@ async def test_login_for_access_token(async_client: AsyncClient, test_admin_user
     data = response.json()
     assert "access_token" in data
     assert data["token_type"] == "bearer"
+    # Verify successful login generates an audit log
+    result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "login",
+        )
+    )
+    audit_log = result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=success"
 
 
-async def test_login_wrong_password(async_client: AsyncClient, test_admin_user: User):
+async def test_login_wrong_password(
+    async_client: AsyncClient,
+    test_admin_user: User,
+    async_session: AsyncSession,
+):
     """Test login failure with incorrect password.
 
     Verifies that authentication fails (401 Unauthorized) when
@@ -72,19 +105,49 @@ async def test_login_wrong_password(async_client: AsyncClient, test_admin_user: 
         data={"username": "admin@test.com", "password": "wrongpassword"},
     )
     assert response.status_code == 401
-
-
-async def test_login_wrong_username(async_client: AsyncClient, test_admin_user: User):
-    """Test login failure with non-existent user.
-
-    Verifies that authentication fails (401 Unauthorized) when
-    attempting to login with an email that doesn't exist.
-    """
-    response = await async_client.post(
-        "/auth/token",
-        data={"username": "wronguser@test.com", "password": "adminpassword"},
+    # Verify failed login generates an audit log
+    result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "login_failed",
+        )
     )
+    audit_log = result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=invalid_credentials"
+
+
+async def test_login_wrong_username(
+    async_client: AsyncClient,
+    test_admin_user: User,
+    async_session: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+):
+    """Test login failure with non-existent user."""
+    result = await async_session.execute(select(AuditLog))
+    audit_count_before = len(result.scalars().all())
+
+    with caplog.at_level("WARNING", logger="src.routers.auth"):
+        response = await async_client.post(
+            "/auth/token",
+            data={
+                "username": "wronguser@test.com",
+                "password": "adminpassword",
+            },
+        )
+
     assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect username or password"
+
+    audit_messages = [record.getMessage() for record in caplog.records if record.name == "src.routers.auth"]
+
+    assert audit_messages == ["event_type=login_failed outcome=failure reason=unknown_account"]
+
+    result = await async_session.execute(select(AuditLog))
+    audit_count_after = len(result.scalars().all())
+
+    assert audit_count_after == audit_count_before
 
 
 async def test_login_unverified_correct_password_returns_403(
@@ -162,16 +225,30 @@ async def test_login_unverified_correct_password_returns_403(
     tokens = token_result.scalars().all()
 
     assert len(tokens) == 1
+    # Verify failed login generates a sanitized audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == user.id,
+            AuditLog.event_type == "login_failed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=email_not_verified"
 
 
-async def test_login_unverified_wrong_password_returns_401(async_client: AsyncClient):
+async def test_login_unverified_wrong_password_returns_401(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+):
     """Test that login with wrong credentials on an unverified account returns 401.
 
     Verifies that:
     - Wrong password returns 401 regardless of verification status
     - The unverified error (403) is not leaked when the password is incorrect
     """
-    await async_client.post(
+    registration_response = await async_client.post(
         "/auth/register",
         json={
             "email": "unverified_wrong@test.com",
@@ -180,12 +257,29 @@ async def test_login_unverified_wrong_password_returns_401(async_client: AsyncCl
             "role": "officer",
         },
     )
+    assert registration_response.status_code == 200
 
     response = await async_client.post(
         "/auth/token",
         data={"username": "unverified_wrong@test.com", "password": "wrongpassword"},
     )
     assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect username or password"
+
+    result = await async_session.execute(select(User).where(User.email == "unverified_wrong@test.com"))
+    user = result.scalar_one()
+
+    # Verify failed login generates a sanitized audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == user.id,
+            AuditLog.event_type == "login_failed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=invalid_credentials"
 
 
 async def test_get_current_user(async_client: AsyncClient, admin_auth_headers: dict):
@@ -201,6 +295,40 @@ async def test_get_current_user(async_client: AsyncClient, admin_auth_headers: d
     data = response.json()
     assert data["email"] == "admin@test.com"
     assert "password" not in data  # Password should never be returned
+
+
+async def test_login_pending_approval_generates_audit_log(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+):
+    """Test that login pending approval generates a sanitized audit log."""
+    test_admin_user.is_verified = True
+    test_admin_user.is_approved = False
+    test_admin_user.is_active = True
+    await async_session.commit()
+
+    response = await async_client.post(
+        "/auth/token",
+        data={
+            "username": "admin@test.com",
+            "password": "adminpassword",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Your account is awaiting admin approval."
+
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "login_failed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=pending_approval"
 
 
 # ============================================================================
@@ -457,6 +585,18 @@ async def test_verify_email_success(async_client: AsyncClient, async_session: As
     )
     token_obj = result.scalar_one()
     assert token_obj.used_at is not None
+    # Verify email verification generates an audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == user.id,
+            AuditLog.event_type == "email_verified",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=success"
+    assert user.email not in audit_log.details
 
 
 async def test_verify_email_invalid_token_fails(async_client: AsyncClient):
@@ -469,13 +609,28 @@ async def test_verify_email_invalid_token_fails(async_client: AsyncClient):
     assert "invalid" in response.json()["detail"].lower()
 
 
-async def test_forgot_password_email_is_normalized(async_client: AsyncClient):
+async def test_forgot_password_email_is_normalized(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+):
     """Test forgot-password accepts normalized email input."""
     response = await async_client.post(
         "/auth/forgot-password",
         json={"email": "  ADMIN@Test.com  "},
     )
     assert response.status_code == 200
+    # Verify password reset request generates an audit log
+    result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "password_reset_requested",
+        )
+    )
+    audit_log = result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=success"
 
 
 async def test_validate_reset_password_token_success(
@@ -575,6 +730,18 @@ async def test_reset_password_success_and_token_single_use(
     )
     token_obj = result.scalar_one()
     assert token_obj.used_at is not None
+
+    # Verify password reset completion generates an audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "password_reset_completed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=success"
 
     reuse_response = await async_client.post(
         "/auth/reset-password",

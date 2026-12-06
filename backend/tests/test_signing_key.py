@@ -156,6 +156,7 @@ async def test_placeholder_signed_token_cannot_impersonate_admin(monkeypatch):
     result = MagicMock()
     result.scalar_one_or_none.return_value = admin
     db = AsyncMock()
+    db.add = MagicMock()
     db.execute.return_value = result
 
     async def override_db():
