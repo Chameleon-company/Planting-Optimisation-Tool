@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from src.models.user import User
+from src.models.audit_log import AuditLog
 
 pytestmark = pytest.mark.asyncio
 
@@ -236,6 +237,7 @@ async def test_admin_can_get_user_by_id(
 
 async def test_admin_can_update_user(
     async_client: AsyncClient,
+    async_session: AsyncSession,
     test_admin_user: User,
     test_officer_user: User,
     admin_auth_headers: dict,
@@ -262,6 +264,20 @@ async def test_admin_can_update_user(
     assert data["email"] == "updated_officer@test.com"
     assert data["name"] == "Updated Officer Name"
     assert data["role"] == "supervisor"
+    # Verify role change generates an audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "role_change",
+        )
+    )
+    audit_log = audit_result.scalars().first()
+
+    assert audit_log is not None
+    assert test_admin_user.email in audit_log.details
+    assert test_officer_user.email in audit_log.details
+    assert "officer" in audit_log.details
+    assert "supervisor" in audit_log.details
 
 
 async def test_admin_can_delete_user(

@@ -81,6 +81,7 @@ async def read_user(
     return mask_name(db_user, current_user.id)
 
 
+
 @router.put("/{user_id}", response_model=UserRead)
 async def update_user(
     user_id: int,
@@ -88,14 +89,29 @@ async def update_user(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_role(Role.ADMIN)),
 ):
+    existing_user = await user_service.get_user_by_id(db, user_id)
+    if existing_user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    old_role = existing_user.role
+
     try:
         db_user = await user_service.update_user(db, user_id, user)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    if db_user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return db_user
 
+    if user.role is not None and old_role != db_user.role:
+        await authentication_service.log_audit_event(
+            db=db,
+            user_id=current_user.id,
+            event_type="role_change",
+            details=(
+                f"User {current_user.email} changed role for "
+                f"{db_user.email} from {old_role} to {db_user.role}"
+            ),
+        )
+
+    return db_user
 
 @router.post("/{user_id}/approve", response_model=UserRead)
 async def approve_user(
