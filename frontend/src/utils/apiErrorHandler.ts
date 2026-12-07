@@ -28,10 +28,7 @@ function isStructuredDetail(
   val: unknown
 ): val is { code: string; message: string } {
   return (
-    typeof val === "object" &&
-    val !== null &&
-    "code" in val &&
-    "message" in val
+    typeof val === "object" && val !== null && "code" in val && "message" in val
   );
 }
 
