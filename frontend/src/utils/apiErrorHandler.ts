@@ -39,7 +39,10 @@ function isValidationErrorItem(
   val: unknown
 ): val is { field: unknown; message: unknown } {
   return (
-    typeof val === "object" && val !== null && "code" in val && "message" in val
+    typeof val === "object" &&
+    val !== null &&
+    "field" in val &&
+    "message" in val
   );
 }
 
