@@ -1,80 +1,65 @@
-/**
- * Parse raw Response + backend error json into standard error object
- * @param response fetch Response object (duck type, only read status)
- * @param body parsed json body from backend
- */
-type ApiError = {
-  message: string;
-  detail?: string;
-  validationErrors?: Array<{ field: unknown; message: unknown }>;
-  isRateLimit?: boolean;
-  status?: number;
-};
+import { parseApiError, SimpleResponse } from "./apiErrorHandler";
 
-function isStructuredDetail(val: unknown): val is { code: string; message: string } {
-  return (
-    typeof val === "object" &&
-    val !== null &&
-    "code" in val &&
-    "message" in val
-  );
-}
+describe("parseApiError", () => {
+  const baseResponse: SimpleResponse = { status: 400 };
 
-function isValidationErrorItem(val: unknown): val is { field: unknown; message: unknown } {
-  return (
-    typeof val === "object" &&
-    val !== null &&
-    "field" in val &&
-    "message" in val
-  );
-}
+  test("returns default message when body is undefined", () => {
+    const result = parseApiError(baseResponse, undefined);
+    expect(result.status).toBe(400);
+    expect(result.message).toBe("An unexpected error occurred");
+    expect(result.validationErrors).toEqual([]);
+    expect(result.isRateLimit).toBe(false);
+  });
 
-export function parseApiError(res: { status: number }, body: unknown): ApiError {
-  const fallback: ApiError = {
-    message: "An unexpected error occurred",
-    status: res.status,
-  };
+  test("reads top‑level message from error body", () => {
+    const body = { message: "Request input invalid" };
+    const result = parseApiError(baseResponse, body);
+    expect(result.message).toBe("Request input invalid");
+  });
 
-  if (typeof body !== "object" || body === null) {
-    return fallback;
-  }
+  test("uses string detail as main message when top‑level message is missing default", () => {
+    const body = { detail: "Token expired" };
+    const result = parseApiError(baseResponse, body);
+    expect(result.message).toBe("Token expired");
+    expect(result.detail).toBe("Token expired");
+  });
 
-  const data = body as Record<string, unknown>;
+  test("handles structured detail object {code,message}", () => {
+    const body = { detail: { code: "ERR_AUTH", message: "Permission denied" } };
+    const result = parseApiError(baseResponse, body);
+    expect(result.message).toBe("Permission denied");
+    expect(result.detail).toBe("Permission denied");
+  });
 
-  if (res.status === 429) {
-    return {
-      message: typeof data.message === "string" ? data.message : "Too many requests",
-      isRateLimit: true,
-      status: res.status,
+  test("parses validation errors array from body.errors", () => {
+    const body = {
+      message: "Validation failed",
+      errors: [
+        { field: "email", message: "Invalid email format" },
+        { field: "password", message: "Password too short" },
+      ],
     };
-  }
+    const result = parseApiError(baseResponse, body);
+    expect(result.validationErrors.length).toBe(2);
+    expect(result.validationErrors[0].field).toBe("email");
+    expect(result.validationErrors[1].message).toBe("Password too short");
+  });
 
-  let message = fallback.message;
-  let detail: string | undefined;
-  let validationErrors: Array<{ field: unknown; message: unknown }> | undefined;
+  test("sets isRateLimit true for status 429", () => {
+    const rateLimitResp: SimpleResponse = { status: 429 };
+    const result = parseApiError(rateLimitResp, { message: "Too many requests" });
+    expect(result.isRateLimit).toBe(true);
+  });
 
-  if (typeof data.message === "string") {
-    message = data.message;
-  }
-
-  if ("detail" in data) {
-    const rawDetail = data.detail;
-    if (isStructuredDetail(rawDetail)) {
-      message = rawDetail.message;
-      detail = rawDetail.message;
-    } else if (typeof rawDetail === "string") {
-      detail = rawDetail;
-    }
-  }
-
-  if ("errors" in data && Array.isArray(data.errors)) {
-    validationErrors = data.errors.filter(isValidationErrorItem);
-  }
-
-  return {
-    message,
-    detail,
-    validationErrors,
-    status: res.status,
-  };
-}
+  test("ignores malformed validation error items", () => {
+    const body = {
+      errors: [
+        { field: 123, message: "bad field type" }, // field不是字符串，会被过滤
+        { field: "name", message: "Name required" },
+      ],
+    };
+    const result = parseApiError(baseResponse, body);
+    expect(result.validationErrors.length).toBe(1);
+    expect(result.validationErrors[0].field).toBe("name");
+  });
+});
