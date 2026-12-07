@@ -24,12 +24,26 @@ function isString(val: unknown): val is string {
   return typeof val === "string";
 }
 
-function isStructuredDetail(val: unknown): val is { code: string; message: string } {
-  return typeof val === "object" && val !== null && "code" in val && "message" in val;
+function isStructuredDetail(
+  val: unknown
+): val is { code: string; message: string } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "code" in val &&
+    "message" in val
+  );
 }
 
-function isValidationErrorItem(val: unknown): val is { field: unknown; message: unknown } {
-  return typeof val === "object" && val !== null && "field" in val && "message" in val;
+function isValidationErrorItem(
+  val: unknown
+): val is { field: unknown; message: unknown } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "field" in val &&
+    "message" in val
+  );
 }
 
 /**
@@ -43,7 +57,6 @@ export function parseApiError(
 ): ParsedApiError {
   const status = response.status;
   const isRateLimit = status === 429;
-
   const validationErrors: ApiValidationError[] = [];
   let message = "An unexpected error occurred";
   let detail: string | undefined = undefined;
@@ -57,14 +70,17 @@ export function parseApiError(
     // 处理 detail：字符串 / {code,message}
     if ("detail" in body) {
       const rawDetail = body.detail;
+
       if (isString(rawDetail)) {
         detail = rawDetail;
+
         // 如果没有外层 message，把 detail 提升为主 message
         if (message === "An unexpected error occurred") {
           message = rawDetail;
         }
       } else if (isStructuredDetail(rawDetail)) {
         detail = rawDetail.message;
+
         if (message === "An unexpected error occurred") {
           message = rawDetail.message;
         }
@@ -73,7 +89,7 @@ export function parseApiError(
 
     // 校验错误数组
     if ("errors" in body && Array.isArray(body.errors)) {
-      body.errors.forEach((err) => {
+      body.errors.forEach(err => {
         if (
           isValidationErrorItem(err) &&
           isString(err.field) &&
