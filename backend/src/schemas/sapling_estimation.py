@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 
 class PlantingGridResponse(BaseModel):
@@ -10,9 +10,9 @@ class PlantingGridResponse(BaseModel):
 
 class SaplingEstimationRequest(BaseModel):
     farm_ids: list[int] = Field(min_length=1)
-    spacing_x: float
-    spacing_y: float
-    max_slope: float
+    spacing_x: float = Field(gt=0)
+    spacing_y: float = Field(gt=0)
+    max_slope: float = Field(ge=0)
 
 
 class SaplingEstimationItem(BaseModel):  # Estimation result for a single farm
@@ -32,6 +32,15 @@ class SaplingEstimationItem(BaseModel):  # Estimation result for a single farm
     # added rotational
     rotation_average: Optional[float] = None
     rotation_std_dev: Optional[float] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_item(self, handler):
+        data = handler(self)
+        # Preserve an explicit null angle for zero-capacity estimates,
+        # even when the API excludes other None fields.
+        if self.status == "success" and self.aligned_count == 0 and self.optimal_angle is None:
+            data["optimal_angle"] = None
+        return data
 
 
 class SaplingEstimationResponse(BaseModel):

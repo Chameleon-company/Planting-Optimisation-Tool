@@ -193,3 +193,72 @@ async def test_run_estimation_single_batch_same_results(async_session):
     batch_by_id = {item["farm_id"]: item for item in result_batch["results"]}
     assert batch_by_id[farm_b.id]["aligned_count"] == result_single["aligned_count"]
     assert batch_by_id[farm_a.id]["aligned_count"] != result_single["aligned_count"]
+
+
+async def test_zero_capacity_clears_persisted_grid(async_session, monkeypatch):
+    """Zero-capacity recalculation removes the previously saved grid."""
+    from geopandas import GeoDataFrame
+
+    await async_session.execute(text("TRUNCATE dem_table RESTART IDENTITY;"))
+    await async_session.execute(DEM_INSERT)
+    await async_session.flush()
+
+    farm = await _add_farm(
+        async_session,
+        "MULTIPOLYGON (((125 -9, 125 -9.002, 125.002 -9.002, 125.002 -9, 125 -9)))",
+        baseline_tree_count=None,
+    )
+
+    service = SaplingEstimationService()
+
+    initial = await service.run_estimation(
+        async_session,
+        farm_ids=[farm.id],
+        spacing_x=10,
+        spacing_y=10,
+        max_slope=15,
+        persist=True,
+    )
+
+    initial_item = initial["results"][0]
+    assert initial_item["status"] == "success", initial_item
+    assert initial_item["aligned_count"] > 0
+
+    count_query = text("SELECT COUNT(*) FROM planting_estimates WHERE farm_id = :id")
+
+    before = await async_session.execute(count_query, {"id": farm.id})
+    assert before.scalar_one() == initial_item["aligned_count"]
+
+    # Simulate an empty estimation result while retaining real
+    # database access and persistence behaviour.
+    monkeypatch.setattr(
+        "src.services.sapling_estimation.sapling_estimation",
+        lambda **kwargs: {
+            "final_grid": GeoDataFrame(geometry=[], crs="EPSG:4326"),
+            "slope_values": [],
+            "optimal_angle": 45,
+            "pre_slope_count": 10,
+            "rotation_average": 0.0,
+            "rotation_std_dev": 0.0,
+        },
+    )
+
+    recalculated = await service.run_estimation(
+        async_session,
+        farm_ids=[farm.id],
+        spacing_x=10,
+        spacing_y=10,
+        max_slope=15,
+        persist=True,
+    )
+
+    item = recalculated["results"][0]
+
+    assert item["status"] == "success", item
+    assert item["aligned_count"] == 0
+    assert item["optimal_angle"] is None
+    assert item["baseline_tree_count"] is None
+    assert item["additional_sapling_count"] == 0
+
+    after = await async_session.execute(count_query, {"id": farm.id})
+    assert after.scalar_one() == 0
