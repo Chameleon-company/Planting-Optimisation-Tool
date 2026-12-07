@@ -1861,6 +1861,59 @@ main.container {
     grid-template-columns: 1fr;
   }
 }
+/* Responsive Add/Edit Species modal - Task #162 */
+@media (max-width: 780px) {
+  .admin-modal-backdrop {
+    padding: 16px;
+  }
+
+  .admin-species-modal {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 32px);
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-modal-header,
+  .admin-species-form,
+  .admin-form-section {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-modal-header > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-form-section label {
+    min-width: 0;
+  }
+
+  .admin-form-section input[type="text"],
+  .admin-form-section input[type="number"] {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-checkbox-grid label {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+  }
+
+  .admin-modal-actions {
+    flex-wrap: wrap;
+  }
+}
+/* Tablet touch targets - Task #162 */
+@media (max-width: 1024px) {
+  .admin-modal-actions button {
+    min-height: 44px;
+  }
+}
 
 .admin-species-table tbody tr:hover {
   background: var(--surface);
@@ -2246,6 +2299,26 @@ main.container {
     overflow-x: auto;
   }
 }
+
+/* Tablet hero layout improvements for Task #162 */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .heroTagline {
+    left: 7%;
+    max-width: none;
+    width: 36%;
+  }
+
+  .heroTagline h1 {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    line-height: 1.08;
+  }
+
+  .heroCarouselWrapper {
+    right: 7%;
+    width: 42%;
+  }
+}
+
 /* Mobile hero layout improvements for Task #162 */
 @media (max-width: 640px) {
   .heroSection {
@@ -2310,5 +2383,44 @@ main.container {
     font-size: 1rem;
     min-height: 44px;
     padding: 10px 18px;
+  }
+}
+/* Responsive Scoring Parameters modal - Task #162 */
+@media (max-width: 1024px) {
+  .admin-modal-backdrop {
+    box-sizing: border-box;
+    padding: 16px;
+  }
+
+  .admin-parameters-modal {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 32px);
+    min-width: 0;
+    padding: 20px 16px 0;
+    width: 100%;
+  }
+
+  .admin-modal-header,
+  .admin-parameters-form,
+  .admin-form-section {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-parameters-form select,
+  .admin-parameters-form input {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .admin-modal-actions button {
+    min-height: 44px;
   }
 }

@@ -16,6 +16,7 @@ from sqlalchemy.future import select
 
 from src.config import settings
 from src.database import get_db_session
+from src.models.farm import Farm
 from src.models.user import User
 from src.schemas.user import Role, TokenData
 
@@ -30,7 +31,7 @@ limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"], sto
 def get_user_id(request: Request) -> str:
     token = request.headers.get("Authorization", "").removeprefix("Bearer ")
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM], options={"require": ["exp"]})
         return str(payload.get("sub"))
     except Exception:
         return get_remote_address(request)
@@ -43,17 +44,19 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
         data: Dictionary of claims to encode in the token.
               Standard format: {"sub": str(user_id), "role": user_role}
         expires_delta: Optional custom expiration duration.
-                      If not provided, uses ACCESS_TOKEN_EXPIRE_MINUTES from settings
+                      If not provided, uses ACCESS_TOKEN_EXPIRE_MINUTES from settings.
+                      Must be positive and no longer than the configured lifetime.
 
     Returns:
         str: Encoded JWT token string ready for use in Authorization headers
     """
     to_encode = data.copy()
 
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    max_lifetime = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    lifetime = max_lifetime if expires_delta is None else expires_delta
+    if lifetime <= timedelta(0) or lifetime > max_lifetime:
+        raise ValueError("Access token lifetime must be positive and no longer than the configured lifetime")
+    expire = datetime.now(timezone.utc) + lifetime
 
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -82,7 +85,7 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM], options={"require": ["exp"]})
         user_id: int = payload.get("sub")
         if user_id is None:
             raise credentials_exception
@@ -104,6 +107,41 @@ async def get_current_user(
     if user is None or not user.is_active:
         raise credentials_exception
     return user
+
+
+async def require_farm_access(
+    farm_id: int,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """Verify that the current user can access the requested farm.
+
+    Admins and Supervisors can access all farms.
+    Officers can only access farms they own.
+
+    Returns 404 when the farm does not exist or the user cannot access it.
+    """
+    stmt = select(Farm.id).where(Farm.id == farm_id)
+
+    if current_user.role == Role.OFFICER.value:
+        stmt = stmt.where(Farm.owners.any(User.id == current_user.id))
+    elif current_user.role not in {
+        Role.ADMIN.value,
+        Role.SUPERVISOR.value,
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Farm not found.",
+        )
+
+    result = await db.execute(stmt)
+    accessible_farm_id = result.scalar_one_or_none()
+
+    if accessible_farm_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Farm not found.",
+        )
 
 
 # Role hierarchy mapping: defines permission levels for each role.

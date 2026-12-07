@@ -414,3 +414,15 @@
     font-size: 1rem;
   }
 }
+/* Responsive touch targets - Task #162 */
+@media (max-width: 1024px) {
+  .profile-search .search-input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .farm-bottom-row > .btn-primary,
+  .farm-bottom-row > div > .btn-primary {
+    min-height: 44px;
+  }
+}

@@ -335,3 +335,33 @@
     gap: 16px;
   }
 }
+
+/* Tablet responsive controls - Task #162 */
+@media (max-width: 1024px) {
+  .calc-controls {
+    align-items: stretch;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    gap: 16px;
+    max-width: calc(100% - 32px);
+    padding: 24px;
+    width: 100%;
+  }
+
+  .calc-input-group {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
+
+  .calc-input {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .calc-controls .btn-primary {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
