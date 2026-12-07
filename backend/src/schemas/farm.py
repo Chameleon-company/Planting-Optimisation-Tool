@@ -26,6 +26,7 @@ from src.schemas.constants import (
 from src.schemas.nested_models import (
     AgroforestryTypeReadNested,
     SoilTextureReadNested,
+    UserReadNested,
 )
 
 # Read-only baseline tree count for farm responses. Only Admins can set it, through
@@ -141,7 +142,11 @@ class FarmRead(FarmBase):
     # Of which these existing values would be useless
     id: int = Field(..., description="The unique database ID of the farm.")
     baseline_tree_count: BaselineTreeCountField = None
-    owners: List[UserReadNested] = Field(default_factory=list, description="Users who own/supervise this farm.")
+    owners: List[UserReadNested] = Field(
+        default_factory=list,
+        description="Users who own/supervise this farm.",
+        exclude=True,
+    )
     soil_texture: SoilTextureReadNested = Field(..., description="The soil texture name and ID.")
     agroforestry_type: List[AgroforestryTypeReadNested] = Field(
         default_factory=list,  # default value if none currently exist will be [].
