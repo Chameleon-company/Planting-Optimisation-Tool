@@ -127,7 +127,7 @@ async def update_user(
 
         if decision.outcome == Outcome.DENIED:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=decision.error_code)
-        # todo create an approval request here once the request endpoints land in pr 4
+        # todo create an approval request here once the #606 request endpoints land in pr 4
         if decision.outcome == Outcome.REQUEST:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This role change needs approval from a second admin")
 
@@ -141,10 +141,7 @@ async def update_user(
 
     if role_changed:
         await authentication_service.log_audit_event(
-            db=db,
-            user_id=current_user.id,
-            event_type="role_change",
-            details=f"User {current_user.email} changed role of {db_user.email} from {old_role} to {db_user.role}" + (" (single admin bypass)" if is_bypass else ""),
+            db=db, user_id=current_user.id, event_type="role_change", details=f"target_user_id={db_user.id} old_role={old_role} new_role={db_user.role} bypass={str(is_bypass).lower()}"
         )
     return db_user
 

@@ -1,4 +1,4 @@
-import pytest
+git add src/routers/user.py tests/test_roles.pyimport pytest
 from httpx import AsyncClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -511,4 +511,6 @@ async def test_sole_admin_role_change_is_audit_logged_as_bypass(
     result = await async_session.execute(select(AuditLog).where(AuditLog.event_type == "role_change"))
     log = result.scalars().first()
     assert log is not None
-    assert "bypass" in log.details
+    assert "bypass=true" in log.details
+    assert "@" not in log.details
+    assert test_officer_user.email not in log.details
