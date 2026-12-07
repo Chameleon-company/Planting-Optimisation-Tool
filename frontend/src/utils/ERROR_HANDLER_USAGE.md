@@ -1,43 +1,114 @@
-# API Error Handler Usage Guide
-This utility is designed to work with the project's native fetch-based apiFetch.ts, no Axios dependency required.
-
-## Import
-import { parseApiError } from "./apiErrorHandler";
-
-## Example Usage
-This example shows how to catch API errors, parse them, and display feedback to users on the frontend.
-async function submitData() {
-  try {
-    const res = await apiFetch('/api/data', { method: 'POST' });
-    if (!res.ok) {
-      const body = await res.json();
-      const parsedError = parseApiError(res, body);
-
-      // Show message to user
-      alert(parsedError.message);
-      // Print extra detail if available
-      if (parsedError.detail) {
-        console.log('Extra detail:', parsedError.detail);
-      }
-      // Show field validation errors
-      if (parsedError.validationErrors.length > 0) {
-        parsedError.validationErrors.forEach(item => {
-          console.log(`Field ${item.field}: ${item.message}`);
-        });
-      }
-      // Check rate limit
-      if (parsedError.isRateLimit) {
-        alert("You have hit the rate limit, please try again later.");
-      }
-    }
-  } catch (err) {
-    console.error(err);
-  }
+/**
+ * Structured error parser for fetch-based apiFetch
+ * Matches backend error format from issue 606 / 623
+ */
+export interface ApiValidationError {
+  field: string;
+  message: string;
 }
 
-## Returned Error Structure
-- status: HTTP status code
-- message: Main error text
-- detail: Optional extra description from backend
-- validationErrors: Array of field-specific validation issues
-- isRateLimit: True only when status code equals 429
+export interface ParsedApiError {
+  status: number;
+  message: string;
+  detail?: string;
+  validationErrors: ApiValidationError[];
+  isRateLimit: boolean;
+}
+
+export interface SimpleResponse {
+  status: number;
+}
+
+// 类型守卫
+function isString(val: unknown): val is string {
+  return typeof val === "string";
+}
+
+function isStructuredDetail(
+  val: unknown
+): val is { code: string; message: string } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "code" in val &&
+    "message" in val
+  );
+}
+
+function isValidationErrorItem(
+  val: unknown
+): val is { field: unknown; message: unknown } {
+  return (
+    typeof val === "object" &&
+    val !== null &&
+    "field" in val &&
+    "message" in val
+  );
+}
+
+/**
+ * Parse raw Response + backend error json into standard error object
+ * @param response fetch Response object (duck type, only read status)
+ * @param body json body returned from backend
+ */
+export function parseApiError(
+  response: SimpleResponse,
+  body?: unknown
+): ParsedApiError {
+  const status = response.status;
+  const isRateLimit = status === 429;
+  const validationErrors: ApiValidationError[] = [];
+  let message = "An unexpected error occurred";
+  let detail: string | undefined = undefined;
+
+  if (body && typeof body === "object" && body !== null) {
+    // 提取 body.message
+    if ("message" in body && isString(body.message)) {
+      message = body.message;
+    }
+
+    // 处理 detail：字符串 / {code,message}
+    if ("detail" in body) {
+      const rawDetail = body.detail;
+
+      if (isString(rawDetail)) {
+        detail = rawDetail;
+
+        // 如果没有外层 message，把 detail 提升为主 message
+        if (message === "An unexpected error occurred") {
+          message = rawDetail;
+        }
+      } else if (isStructuredDetail(rawDetail)) {
+        detail = rawDetail.message;
+
+        if (message === "An unexpected error occurred") {
+          message = rawDetail.message;
+        }
+      }
+    }
+
+    // 校验错误数组
+    if ("errors" in body && Array.isArray(body.errors)) {
+      body.errors.forEach(err => {
+        if (
+          isValidationErrorItem(err) &&
+          isString(err.field) &&
+          isString(err.message)
+        ) {
+          validationErrors.push({
+            field: err.field,
+            message: err.message,
+          });
+        }
+      });
+    }
+  }
+
+  return {
+    status,
+    message,
+    detail,
+    validationErrors,
+    isRateLimit,
+  };
+}
