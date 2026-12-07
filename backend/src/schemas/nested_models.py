@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+
 # Nested model for the User/supervisor
 class UserReadNested(BaseModel):
     """Schema for displaying the farm supervisor's details in FarmRead."""
