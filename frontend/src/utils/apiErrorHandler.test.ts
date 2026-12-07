@@ -54,7 +54,9 @@ describe("parseApiError", () => {
 
   test("sets isRateLimit true for status 429", () => {
     const rateLimitResp: SimpleResponse = { status: 429 };
-    const result = parseApiError(rateLimitResp, { message: "Too many requests" });
+    const result = parseApiError(rateLimitResp, {
+      message: "Too many requests",
+    });
 
     expect(result.isRateLimit).toBe(true);
   });
