@@ -16,6 +16,7 @@ from sqlalchemy.future import select
 
 from src.config import settings
 from src.database import get_db_session
+from src.models.farm import Farm
 from src.models.user import User
 from src.schemas.user import Role, TokenData
 
@@ -106,6 +107,41 @@ async def get_current_user(
     if user is None or not user.is_active:
         raise credentials_exception
     return user
+
+
+async def require_farm_access(
+    farm_id: int,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """Verify that the current user can access the requested farm.
+
+    Admins and Supervisors can access all farms.
+    Officers can only access farms they own.
+
+    Returns 404 when the farm does not exist or the user cannot access it.
+    """
+    stmt = select(Farm.id).where(Farm.id == farm_id)
+
+    if current_user.role == Role.OFFICER.value:
+        stmt = stmt.where(Farm.owners.any(User.id == current_user.id))
+    elif current_user.role not in {
+        Role.ADMIN.value,
+        Role.SUPERVISOR.value,
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Farm not found.",
+        )
+
+    result = await db.execute(stmt)
+    accessible_farm_id = result.scalar_one_or_none()
+
+    if accessible_farm_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Farm not found.",
+        )
 
 
 # Role hierarchy mapping: defines permission levels for each role.

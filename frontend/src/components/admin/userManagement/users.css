@@ -6,10 +6,13 @@
   --users-warning-bg: #fff3d6;
   --users-warning-border: color-mix(in srgb, var(--users-warning) 35%, #fff);
 
+  box-sizing: border-box;
   margin: 0 auto;
   max-width: 1100px;
+  min-width: 0;
   padding: 1.5rem;
   text-align: left;
+  width: 100%;
 }
 
 /* ============ PAGE HEADER (sits above the cards) ============ */
@@ -43,10 +46,13 @@
   border-radius: 16px;
   box-shadow: 0 8px 24px
     color-mix(in srgb, var(--charcoal-blue) 04%, transparent);
+  box-sizing: border-box;
   margin-bottom: 24px;
+  max-width: 100%;
+  min-width: 0;
   padding: 24px 28px;
+  width: 100%;
 }
-
 /* Count pill shown on the right of the pending card header */
 .users-count-badge {
   background: var(--users-warning);
@@ -281,4 +287,24 @@
   display: flex;
   gap: 12px;
   justify-content: flex-end;
+}
+/* Responsive user management layout - Task #162 */
+.users-section .admin-table-wrapper {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  width: 100%;
+}
+
+.users-section .admin-table-wrapper .admin-species-table {
+  min-width: 680px;
+  width: 100%;
+}
+
+.users-section button,
+.users-section select,
+.users-confirm-actions button {
+  min-height: 44px;
 }

@@ -96,7 +96,7 @@ async def test_read_farm_success_and_authorization_check(
     assert response.status_code == 200
     data = response.json()
     assert data["id"] == farm_a_id
-    assert any(owner["id"] == user_a.id for owner in data["owners"])
+    assert "owners" not in data
 
     # Test 2: AUTHORIZATION FAILURE (User A tries to read User B's farm)
     url = f"/farms/{farm_b_id}"
@@ -351,7 +351,7 @@ async def test_admin_can_create_farm_success(
 
     assert response.status_code == 201
     data = response.json()
-    assert any(owner["id"] == test_admin_user.id for owner in data["owners"])
+    assert "owners" not in data
     assert data["rainfall_mm"] == VALID_FARM_PAYLOAD["rainfall_mm"]
 
 
@@ -715,9 +715,8 @@ async def test_farm_with_multiple_owners_both_can_access(
     assert response_a.status_code == 200
     assert response_b.status_code == 200
 
-    owner_ids = {owner["id"] for owner in response_a.json()["owners"]}
-    assert user_a.id in owner_ids
-    assert user_b.id in owner_ids
+    assert "owners" not in response_a.json()
+    assert "owners" not in response_b.json()
 
 
 # Farm name search tests

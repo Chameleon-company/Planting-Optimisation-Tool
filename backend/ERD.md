@@ -7,6 +7,19 @@ erDiagram
     VARCHAR(15) type_name UK
   }
 
+  approval_requests {
+    INTEGER id PK
+    INTEGER decided_by_id FK "nullable"
+    INTEGER requested_by_id FK
+    INTEGER target_user_id FK
+    VARCHAR(50) action
+    DATETIME created_at
+    DATETIME decided_at "nullable"
+    BOOLEAN is_bypass
+    VARCHAR(20) status
+    VARCHAR(50) target_role "nullable"
+  }
+
   audit_logs {
     INTEGER id PK "indexed"
     INTEGER user_id FK
@@ -186,8 +199,11 @@ erDiagram
     INTEGER id PK
     VARCHAR(255) email UK "indexed"
     VARCHAR(255) hashed_password
+    BOOLEAN is_active
+    BOOLEAN is_approved
     BOOLEAN is_verified
     VARCHAR(255) name "indexed"
+    VARCHAR(50) requested_role "nullable"
     VARCHAR(50) role "indexed"
   }
 
@@ -198,6 +214,9 @@ erDiagram
     VARCHAR waterway "nullable"
   }
 
+  users ||--o{ approval_requests : target_user_id
+  users ||--o{ approval_requests : requested_by_id
+  users ||--o{ approval_requests : decided_by_id
   users ||--o{ audit_logs : user_id
   users ||--o{ auth_tokens : user_id
   farms ||--o| boundary : id

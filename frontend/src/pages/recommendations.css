@@ -419,3 +419,9 @@
     padding: 14px;
   }
 }
+/* Tablet touch target improvements - Task #162 */
+@media (max-width: 1024px) {
+  .rec-controls > .btn-primary {
+    min-height: 44px;
+  }
+}

@@ -120,16 +120,12 @@ export default function FarmsManagementPage() {
         <title>Farm Management | Planting Optimisation Tool</title>
       </Helmet>
 
-      <div className="page-header" style={{ position: "relative" }}>
-        <FarmsHeader isLoading={farmsLoading} totalFarms={totalFarms} />
-        <div
-          style={{
-            position: "absolute",
-            right: "7%",
-            top: "50%",
-            transform: "translateY(-50%)",
-          }}
-        >
+      <div className="page-header farms-management-header">
+        <div className="farms-management-heading">
+          <FarmsHeader isLoading={farmsLoading} totalFarms={totalFarms} />
+        </div>
+
+        <div className="farms-management-actions">
           <FarmManageActions
             onAdd={() => setIsRegisterModalOpen(true)}
             onEdit={handleEditClick}
