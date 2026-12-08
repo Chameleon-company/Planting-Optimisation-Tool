@@ -71,11 +71,19 @@ export default function GlobalWeightsPage() {
           }}
         >
           {/* Text column */}
-          <div style={{ flex: 1, minWidth: "300px" }}>
+          <div style={{ flex: 1, minWidth: "min(300px, 100%)" }}>
             <h3 style={{ margin: 0, marginBottom: "15px", fontSize: "1.2rem" }}>
               EPI Data Processor
             </h3>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "0.95rem" }}>
+            <p
+              style={{
+                margin: 0,
+                color: "#64748b",
+                fontSize: "0.95rem",
+                overflowWrap: "anywhere",
+                whiteSpace: "normal",
+              }}
+            >
               Upload a CSV containing{" "}
               <code
                 style={{
