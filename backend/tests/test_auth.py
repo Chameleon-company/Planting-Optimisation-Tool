@@ -756,11 +756,11 @@ async def test_resend_verification_email_success(
 
 
 @pytest.mark.parametrize("submitted_role", ["officer", "supervisor", "admin"])
-async def test_register_always_creates_officer(async_client: AsyncClient, async_session: AsyncSession, submitted_role: str):
+async def test_register_always_creates_officer(async_client: AsyncClient, async_session: AsyncSession, submitted_role: str, mock_send_email):
     r = await async_client.post(
         "/auth/register",
         json={
-            "email": f"role_{submitted_role}@test.com",
+            "email": f"role_{submitted_role}@example.com",
             "name": f"{submitted_role} role test",
             "password": "Password1!",
             "role": submitted_role,
@@ -768,7 +768,7 @@ async def test_register_always_creates_officer(async_client: AsyncClient, async_
     )
     assert r.status_code == 200
     # Verify the user was actually created in the database
-    result = await async_session.execute(select(User).filter(User.email == f"role_{submitted_role}@test.com"))
+    result = await async_session.execute(select(User).filter(User.email == f"role_{submitted_role}@example.com"))
     db_user = result.scalar_one_or_none()
     assert db_user is not None
     assert db_user.role == "officer"
@@ -776,42 +776,42 @@ async def test_register_always_creates_officer(async_client: AsyncClient, async_
     assert db_user.is_approved is False
 
 
-async def test_register_as_admin_cannot_login_until_approved(async_client: AsyncClient, async_session: AsyncSession):
+async def test_register_as_admin_cannot_login_until_approved(async_client: AsyncClient, async_session: AsyncSession, mock_send_email):
     r = await async_client.post(
         "/auth/register",
         json={
-            "email": "admin@testforapproved.com",
+            "email": "pending_admin@example.com",
             "name": "Can I login without approval",
             "password": "Password1!",
             "role": "admin",
         },
     )
     assert r.status_code == 200
-    result = await async_session.execute(select(User).filter(User.email == "admin@testforapproved.com"))
+    result = await async_session.execute(select(User).filter(User.email == "pending_admin@example.com"))
     db_user = result.scalar_one_or_none()
     assert db_user is not None
     db_user.is_verified = True
     await async_session.flush()
     login = await async_client.post(
         "/auth/token",
-        data={"username": "admin@testforapproved.com", "password": "Password1!"},
+        data={"username": "pending_admin@example.com", "password": "Password1!"},
     )
     assert login.status_code == 403
     assert "approval" in login.json()["detail"]
 
 
-async def test_verified_and_approved_user_cant_access_admin_resources(async_client: AsyncClient, async_session: AsyncSession):
+async def test_verified_and_approved_user_cant_access_admin_resources(async_client: AsyncClient, async_session: AsyncSession, mock_send_email):
     r = await async_client.post(
         "/auth/register",
         json={
-            "email": "admin@testforadminresources.com",
+            "email": "requested_admin@example.com",
             "name": "can I access admin resources",
             "password": "Password1!",
             "role": "admin",
         },
     )
     assert r.status_code == 200
-    result = await async_session.execute(select(User).filter(User.email == "admin@testforadminresources.com"))
+    result = await async_session.execute(select(User).filter(User.email == "requested_admin@example.com"))
     db_user = result.scalar_one_or_none()
     assert db_user is not None
     assert db_user.role == "officer"
@@ -821,7 +821,7 @@ async def test_verified_and_approved_user_cant_access_admin_resources(async_clie
     await async_session.flush()
     login = await async_client.post(
         "/auth/token",
-        data={"username": "admin@testforadminresources.com", "password": "Password1!"},
+        data={"username": "requested_admin@example.com", "password": "Password1!"},
     )
     assert login.status_code == 200
     token = login.json()["access_token"]
