@@ -13,6 +13,15 @@ from src.utils.security import get_password_hash, verify_password
 pytestmark = pytest.mark.asyncio
 
 
+@pytest.fixture
+def mock_send_email(monkeypatch: pytest.MonkeyPatch):
+    # stop registration tests from sending real emails
+    async def fake_send_email(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr("src.routers.auth.send_email", fake_send_email)
+
+
 async def test_register_user(async_client: AsyncClient, async_session: AsyncSession):
     """Test user registration via /auth/register endpoint.
 
