@@ -47,7 +47,7 @@ export default function FarmBoundaryMap({
       <h3 className="farm-map-title">Farm Boundary</h3>
       <MapContainer
         bounds={bounds}
-        style={{ height: "350px", width: "100%" }}
+        style={{ height: "clamp(300px, 45vh, 800px)", width: "100%" }}
         scrollWheelZoom={false}
         maxZoom={22}
       >

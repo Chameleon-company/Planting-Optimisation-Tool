@@ -105,7 +105,7 @@ export default function CalculatorSearch({
       </div>
 
       <button
-        className="btn-primary"
+        className="calc-generate-btn"
         onClick={handleSearch}
         disabled={isLoading || !canSearch}
       >
