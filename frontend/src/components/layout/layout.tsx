@@ -22,6 +22,7 @@ export default function MainLayout() {
   };
 
   const isHome = pathname === "/";
+  const isFarmManagement = pathname === "/farms";
 
   return (
     <>
@@ -133,52 +134,58 @@ export default function MainLayout() {
         <Outlet />
       </main>
 
-      <img
-        src="/assets/images/footer-growth-right.svg"
-        alt=""
-        className={`footer-decoration ${isHome ? "" : "inner-footer-decoration"}`}
-        aria-hidden="true"
-      />
+      {!isFarmManagement && (
+        <>
+          <img
+            src="/assets/images/footer-growth-right.svg"
+            alt=""
+            className={`footer-decoration ${isHome ? "" : "inner-footer-decoration"}`}
+            aria-hidden="true"
+          />
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <div className="footer-col footer-brand">
-            <img
-              src="/assets/images/logo2.svg"
-              alt="Logo"
-              className="aboutLogo"
-            />
-            <div className="product">
-              <div className="product-title">Planting Optimisation Tool</div>
-              <p className="product-desc">
-                The tool helps farmers and agronomists optimise farm species,
-                soil, and sapling recommendations for maximum yield and
-                sustainability.
-              </p>
+          <footer className="site-footer">
+            <div className="footer-inner">
+              <div className="footer-col footer-brand">
+                <img
+                  src="/assets/images/logo2.svg"
+                  alt="Logo"
+                  className="aboutLogo"
+                />
+                <div className="product">
+                  <div className="product-title">
+                    Planting Optimisation Tool
+                  </div>
+                  <p className="product-desc">
+                    The tool helps farmers and agronomists optimise farm
+                    species, soil, and sapling recommendations for maximum yield
+                    and sustainability.
+                  </p>
+                </div>
+              </div>
+              <div className="footer-col">
+                <ul className="footer-links">
+                  <li>
+                    <NavLink to="/">Home</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/recommendation">Recommendations</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/calculator">Calculator</NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/profile">Profile</NavLink>
+                  </li>
+
+                  <li>
+                    <NavLink to="/species">Species</NavLink>
+                  </li>
+                </ul>
+              </div>
             </div>
-          </div>
-          <div className="footer-col">
-            <ul className="footer-links">
-              <li>
-                <NavLink to="/">Home</NavLink>
-              </li>
-              <li>
-                <NavLink to="/recommendation">Recommendations</NavLink>
-              </li>
-              <li>
-                <NavLink to="/calculator">Calculator</NavLink>
-              </li>
-              <li>
-                <NavLink to="/profile">Profile</NavLink>
-              </li>
-
-              <li>
-                <NavLink to="/species">Species</NavLink>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </footer>
+          </footer>
+        </>
+      )}
     </>
   );
 }

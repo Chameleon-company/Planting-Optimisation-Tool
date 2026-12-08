@@ -67,3 +67,11 @@
     opacity: 0;
   }
 }
+
+/* Smaller floating leaves on mobile */
+@media (max-width: 640px) {
+  .floating-leaf svg {
+    height: 50%;
+    width: 50%;
+  }
+}

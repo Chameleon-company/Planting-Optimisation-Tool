@@ -474,9 +474,48 @@
     width: 100%;
   }
 
-  .calc-controls .btn-primary {
+  .calc-controls .btn-primary,
+  .calc-controls .calc-generate-btn {
     flex: 1 1 100%;
     justify-content: center;
     min-height: 44px;
+  }
+}
+
+/* Mobile Calculator Controls */
+@media (max-width: 640px) {
+  .calc-controls-wrapper {
+    padding: 0 30px;
+  }
+
+  .calc-controls {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 16px;
+  }
+
+  .calc-input-group {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .calc-label {
+    font-size: 14px;
+  }
+
+  .calc-input {
+    font-size: 16px;
+    height: 44px;
+    width: 100%;
+  }
+
+  .calc-controls .calc-generate-btn {
+    flex: 0 0 auto;
+    font-size: 13px;
+    height: auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    width: 100%;
   }
 }

@@ -574,15 +574,165 @@
 }
 
 /* Responsive Recommendation Results */
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .rec-results-layout {
     grid-template-columns: 1fr;
   }
 }
 
+@media (max-width: 1100px) {
+  .rec-results-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .rec-view-container {
+    min-height: calc(100dvh - 300px);
+  }
+}
+
+/* Responsive Recommendation Form */
+@media (max-width: 640px) {
+  .rec-view-container {
+    min-height: calc(100dvh - 180px);
+  }
+
+  .rec-controls {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 16px;
+    width: calc(100% - 32px);
+  }
+
+  .rec-input-group {
+    width: 100%;
+  }
+
+  .rec-input {
+    font-size: 16px;
+    height: 44px;
+    width: 100%;
+  }
+
+  .rec-label {
+    font-size: 14px;
+  }
+
+  .rec-controls .rec-generate-btn {
+    font-size: 13px;
+    height: auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    width: 100%;
+  }
+
+  .rec-table {
+    margin-top: 16px;
+    width: 100%;
+  }
+
+  .rec-th {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .rec-td {
+    font-size: 14px;
+    padding: 8px;
+  }
+
+  .rec-primary-name {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .rec-secondary-name {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .rec-score-container {
+    gap: 0;
+  }
+
+  .rec-score-value {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .rec-progress-bar-bg {
+    display: none;
+  }
+
+  .rec-view-container .rec-outline-btn {
+    font-size: 12px;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .rec-download-report-btn {
+    font-size: 14px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+/* Small mobile screens */
+@media (max-width: 375px) {
+  .rec-results-layout {
+    padding: 0 12px;
+  }
+
+  .rec-results-card {
+    padding: 12px;
+  }
+
+  .rec-th,
+  .rec-td {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+
+  .rec-primary-name {
+    font-size: 13px;
+  }
+
+  .rec-secondary-name {
+    font-size: 12px;
+  }
+
+  .rec-view-container .rec-outline-btn {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+
+/* Mobile Key Factors */
+@media (max-width: 640px) {
+  .rec-reason-container {
+    padding: 12px;
+  }
+
+  .rec-reason-header {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .rec-reason-row {
+    font-size: 12px;
+    gap: 8px;
+    line-height: 1.5;
+  }
+
+  .rec-reason-item {
+    padding: 6px 0;
+  }
+}
+
 /* Tablet touch target improvements - Task #162 */
 @media (max-width: 1024px) {
-  .rec-controls > .btn-primary {
+  .rec-controls > .btn-primary,
+  .rec-controls .rec-generate-btn {
     min-height: 44px;
   }
 }

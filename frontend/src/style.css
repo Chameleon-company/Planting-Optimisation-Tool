@@ -545,6 +545,23 @@ main {
   }
 }
 
+@media (max-width: 640px) {
+  .aboutSection {
+    gap: 20px;
+    padding: 32px 6%;
+  }
+
+  .aboutTitle {
+    font-size: clamp(16px, 4.5vw, 22px);
+    padding: 10px 24px;
+  }
+
+  .aboutDescription {
+    font-size: clamp(14px, 3.5vw, 16px);
+    line-height: 1.6;
+  }
+}
+
 /* ============ DECORATION BG ============ */
 .aboutLeavesWrapper {
   background-color: #24352b;
@@ -681,6 +698,51 @@ main {
 
   .aboutFeatureContent {
     padding: 30px;
+  }
+}
+
+@media (max-width: 640px) {
+  .aboutFeatureBackground {
+    padding: 32px 6% 40px;
+  }
+
+  .aboutFeatureBackground::before {
+    margin: 0 auto 40px;
+  }
+
+  .aboutFeatureCard {
+    min-height: 0;
+  }
+
+  .aboutFeatureImage {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+  }
+
+  .aboutFeatureImage img {
+    min-height: 0;
+  }
+
+  .aboutFeatureContent {
+    padding: 20px;
+  }
+
+  .aboutFeatureContent h2 {
+    font-size: clamp(18px, 4.5vw, 24px);
+    margin-bottom: 16px;
+  }
+
+  .aboutFeatureContent p {
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: left;
+  }
+
+  .aboutFeatureButton {
+    font-size: 13px;
+    margin-top: 24px;
+    min-height: 44px;
+    padding: 10px 20px;
   }
 }
 
@@ -826,6 +888,49 @@ main {
 }
 
 /* Partners - Medium Screens */
+@media (max-width: 640px) {
+  .partnersSection {
+    padding: 40px 6%;
+  }
+
+  .partnersTitle {
+    font-size: clamp(16px, 4.5vw, 22px);
+    margin-bottom: 40px;
+    padding: 8px 24px;
+  }
+
+  .partnersLayout {
+    gap: 16px;
+  }
+
+  .partnerLogoLeft,
+  .partnerLogoRight {
+    min-height: 0;
+  }
+
+  .partnerLogoLeft img,
+  .partnerLogoRight img {
+    max-width: 160px;
+    width: 100%;
+  }
+
+  .partnerTextBox {
+    padding: 12px 8px;
+  }
+
+  .partnerTextBox h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .partnerTextBox p {
+    font-size: 14px;
+    hyphens: auto;
+    line-height: 1.6;
+    text-align: justify;
+  }
+}
+
 @media (min-width: 769px) and (max-width: 1500px) {
   .partnersLayout {
     gap: 40px;
@@ -1564,36 +1669,42 @@ main.container {
 }
 
 @media (max-width: 640px) {
+  .site-footer {
+    padding-top: 20px;
+  }
+
   .footer-inner {
-    padding: 32px 6% 60px;
+    padding: 24px 6% 32px;
+    row-gap: 24px;
   }
 
   .footer-brand {
-    gap: 16px;
+    gap: 12px;
     grid-template-columns: 1fr;
   }
 
   .footer-brand .aboutLogo {
-    height: 100px;
-    width: 100px;
+    height: 75px;
+    width: 75px;
   }
 
   .product-title {
-    font-size: 20px;
+    font-size: 17px;
   }
 
   .product-desc {
-    font-size: 16px;
+    font-size: 14px;
+    line-height: 1.5;
     max-width: 100%;
   }
 
   .footer-links {
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 
   .footer-links a {
-    font-size: 16px;
+    font-size: 14px;
   }
 }
 
@@ -1682,6 +1793,11 @@ main.container {
 
 .modal-rich-text li {
   margin-bottom: 5px;
+}
+
+.modal-rich-text p {
+  hyphens: auto;
+  text-align: justify;
 }
 
 /* ============ ERROR BOUNDARY ============ */
@@ -2735,8 +2851,17 @@ main.container {
     gap: 24px;
     height: auto;
     justify-content: flex-start;
-    min-height: 100vh;
+    min-height: 70dvh;
     padding: 32px 8% 48px;
+  }
+
+  .heroDivider {
+    bottom: 20px;
+    height: auto;
+  }
+
+  .heroSection::after {
+    height: 21px;
   }
 
   .heroTagline {
@@ -2751,14 +2876,17 @@ main.container {
   }
 
   .heroTagline h1 {
-    font-size: clamp(36px, 9vw, 60px);
+    font-size: clamp(28px, 8vw, 48px);
     line-height: 1.1;
   }
 
   .heroSubtitle {
-    font-size: 1rem;
-    line-height: 1.4;
-    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-top: 12px;
+    max-width: 100%;
+    text-wrap: balance;
+    width: 100%;
   }
 
   .heroCarouselWrapper {
@@ -2787,9 +2915,9 @@ main.container {
   }
 
   .exploreButton {
-    font-size: 1rem;
+    font-size: 14px;
     min-height: 44px;
-    padding: 10px 18px;
+    padding: 10px 16px;
   }
 }
 
@@ -2856,6 +2984,15 @@ main.container {
 @media (max-width: 600px) {
   .featuresContainer {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Landscape mobile */
+@media (max-height: 500px) and (orientation: landscape) {
+  .heroSection {
+    gap: 16px;
+    height: auto;
+    min-height: 450px;
   }
 }
 
@@ -3114,7 +3251,76 @@ main.container {
   }
 
   .heroCTA {
+    margin-top: -16px;
     transform: none;
     width: 100%;
   }
+}
+
+/* Mobile Features Section */
+@media (max-width: 640px) {
+  .featuresHeading {
+    font-size: clamp(16px, 4.5vw, 22px);
+    margin-bottom: 32px;
+    padding: 8px 24px;
+  }
+
+  .featuresContainer {
+    gap: 20px;
+    grid-template-columns: 1fr;
+  }
+
+  .featureCard {
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(36, 53, 43, 0.15);
+    height: 300px;
+  }
+
+  .defaultContent {
+    gap: 16px;
+    padding: 24px 20px;
+  }
+
+  .featureText {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .iconWrapper {
+    flex-shrink: 0;
+    height: 48px;
+    margin-bottom: 4px;
+    width: 48px;
+  }
+
+  .featureIcon {
+    font-size: 1.4rem;
+  }
+
+  .featureTitle {
+    font-size: clamp(16px, 4vw, 20px);
+    line-height: 1.3;
+  }
+}
+
+@media (hover: none) {
+  .featureCard:hover {
+    box-shadow: 0 4px 12px rgba(36, 53, 43, 0.15);
+    flex: 1;
+    transform: none;
+  }
+
+  .featureCard:hover .defaultContent {
+    opacity: 1;
+  }
+
+  .featureCard .hoverContent {
+    display: none;
+  }
+}
+
+/* ============ MAP STACKING ============ */
+
+.calc-map-container {
+  isolation: isolate;
 }

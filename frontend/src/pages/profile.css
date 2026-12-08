@@ -206,6 +206,40 @@
   text-align: center;
 }
 
+/* Responsive Profile Navigation */
+@media (max-width: 640px) {
+  .farm-bottom-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 5% 20px;
+  }
+
+  .farm-page-nav {
+    gap: 8px;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .profile-page .farm-page-nav .btn-primary {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+
+  .farm-page-nav-info {
+    font-size: 12px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .farm-bottom-row .btn-primary {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 /* ============ PROFILE EDIT ACTIONS ============ */
 
 .farm-actions {
@@ -247,6 +281,28 @@
 .profile-search span {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* Responsive Profile Search */
+@media (max-width: 640px) {
+  .profile-search {
+    gap: 8px;
+    padding: 20px 5% 0;
+  }
+
+  .profile-search .search-input {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .profile-page .profile-search .btn-primary {
+    flex-shrink: 0;
+    font-size: 13px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
 }
 
 /* ============ ESTIMATED VALUE INDICATOR ============ */
@@ -529,6 +585,12 @@
     font-size: 14px;
     padding: 10px 14px;
   }
+}
+
+/* ============ PROFILE MAP STACKING ============ */
+
+.farm-map-wrapper {
+  isolation: isolate;
 }
 
 /* Responsive touch targets - Task #162 */
