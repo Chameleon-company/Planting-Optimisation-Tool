@@ -1,13 +1,21 @@
 import io
 from datetime import datetime, timezone
 
+import pytest
 from docx import Document
 from docx.shared import RGBColor
 from PIL import Image
 from pypdf import PdfReader
 
 from src.domains.reporting import FarmReportContract, FarmReportMetadata, RecommendationReportEntry, SaplingReportSummary
-from src.services.reporting_export import _get_reason_color_docx, _get_reason_color_pdf, _split_reason, generate_docx, generate_pdf
+from src.services.reporting_export import (
+    BASELINE_NOT_RECORDED_NOTE,
+    _get_reason_color_docx,
+    _get_reason_color_pdf,
+    _split_reason,
+    generate_docx,
+    generate_pdf,
+)
 
 FARM_METADATA = FarmReportMetadata(
     id=1,
@@ -145,6 +153,30 @@ def test_generate_pdf_full_report_includes_new_sections():
     assert "Species Recommendations" in text
     # Not just that the heading rendered: the actual image must be embedded too.
     assert _pdf_image_count(pdf_bytes) == 2  # logo + boundary map
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+def test_report_says_not_recorded_when_baseline_count_is_missing(generate, extract):
+    sapling = SaplingReportSummary(aligned_count=50, baseline_tree_count=None, additional_sapling_count=50)
+    report = _build_report(boundary=None, sapling=sapling, planting_guidance=None)
+
+    # Join wrapped lines so the note can be matched as one sentence
+    text = " ".join(extract(generate(report, map_image_bytes=None)).split())
+
+    assert "Not recorded" in text
+    assert "N/A" not in text
+    assert BASELINE_NOT_RECORDED_NOTE in text
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+def test_report_shows_zero_when_baseline_count_is_recorded_as_zero(generate, extract):
+    sapling = SaplingReportSummary(aligned_count=50, baseline_tree_count=0, additional_sapling_count=50)
+    report = _build_report(boundary=None, sapling=sapling, planting_guidance=None)
+
+    text = " ".join(extract(generate(report, map_image_bytes=None)).split())
+
+    assert "Not recorded" not in text
+    assert BASELINE_NOT_RECORDED_NOTE not in text
 
 
 def test_generate_pdf_minimal_report_omits_new_sections():

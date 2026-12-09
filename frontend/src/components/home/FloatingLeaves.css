@@ -1,0 +1,77 @@
+/* Container for floating leaves */
+.floating-leaves {
+  height: 100%;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 1;
+}
+
+/* Individual leaves */
+.floating-leaf {
+  animation-iteration-count: infinite;
+  animation-name: floating-leaf;
+  animation-timing-function: linear;
+  height: 38px;
+  opacity: 0;
+  position: absolute;
+  top: -60px;
+  width: 38px;
+  will-change: transform;
+}
+
+.floating-leaf svg {
+  height: 100%;
+  width: 100%;
+}
+
+/* Falling and swaying animation */
+@keyframes floating-leaf {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+
+  10% {
+    opacity: 0.55;
+  }
+
+  25% {
+    transform: translate3d(35px, 25vh, 0) rotate(45deg);
+  }
+
+  50% {
+    transform: translate3d(-20px, 50vh, 0) rotate(100deg);
+  }
+
+  75% {
+    transform: translate3d(30px, 75vh, 0) rotate(160deg);
+  }
+
+  90% {
+    opacity: 0.55;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-15px, 110vh, 0) rotate(220deg);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .floating-leaf {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Smaller floating leaves on mobile */
+@media (max-width: 640px) {
+  .floating-leaf svg {
+    height: 50%;
+    width: 50%;
+  }
+}

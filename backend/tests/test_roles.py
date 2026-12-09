@@ -1,9 +1,12 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from src.models.audit_log import AuditLog
 from src.models.user import User
+from src.utils.security import get_password_hash
 
 pytestmark = pytest.mark.asyncio
 
@@ -21,6 +24,23 @@ async def test_create_user_by_admin(async_client: AsyncClient, test_admin_user, 
         headers=admin_auth_headers,
     )
     assert response.status_code == 201
+
+
+async def test_create_user_by_admin_is_officer(async_client: AsyncClient, test_admin_user, admin_auth_headers: dict):
+    response = await async_client.post(
+        "/users/",  # Added trailing slash
+        json={
+            "email": "can_an_admin_make_an_admin@test.com",
+            "name": "Admin Created Officer User",
+            "password": "TestPass1!",
+            "role": "admin",
+        },
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["role"] == "officer"
+    assert data["requested_role"] == "admin"
 
 
 async def test_create_user_by_supervisor_fails(async_client: AsyncClient, test_supervisor_user, supervisor_auth_headers: dict):
@@ -253,7 +273,7 @@ async def test_admin_can_update_user(
             "email": "updated_officer@test.com",
             "name": "Updated Officer Name",
             "password": "NewPass123!",
-            "role": "supervisor",
+            "role": "officer",
         },
         headers=admin_auth_headers,
     )
@@ -261,7 +281,7 @@ async def test_admin_can_update_user(
     data = response.json()
     assert data["email"] == "updated_officer@test.com"
     assert data["name"] == "Updated Officer Name"
-    assert data["role"] == "supervisor"
+    assert data["role"] == "officer"
 
 
 async def test_admin_can_delete_user(
@@ -413,3 +433,84 @@ async def test_update_user_invalid_role(
     )
 
     assert response.status_code == 422
+
+
+async def test_role_change_needing_second_admin_is_blocked(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    test_officer_user: User,
+    admin_auth_headers: dict,
+):
+    # add a second active admin so the change needs approval
+    second_admin = User(
+        name="Second Admin",
+        email="second_admin_guard@test.com",
+        hashed_password=get_password_hash("Password1!"),
+        role="admin",
+        is_verified=True,
+        is_approved=True,
+        is_active=True,
+    )
+    async_session.add(second_admin)
+    await async_session.flush()
+
+    response = await async_client.put(
+        f"/users/{test_officer_user.id}",
+        json={"role": "supervisor"},
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 403
+
+    # role must not have changed
+    await async_session.refresh(test_officer_user)
+    assert test_officer_user.role == "officer"
+
+
+async def test_last_admin_cannot_demote_themselves(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    # make sure this admin is the only active one
+    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
+    await async_session.flush()
+
+    response = await async_client.put(
+        f"/users/{test_admin_user.id}",
+        json={"role": "officer"},
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "last_admin"
+
+    await async_session.refresh(test_admin_user)
+    assert test_admin_user.role == "admin"
+
+
+async def test_sole_admin_role_change_is_audit_logged_as_bypass(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    test_officer_user: User,
+    admin_auth_headers: dict,
+):
+    # make this admin the only active one so the change is a bypass
+    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
+    await async_session.flush()
+
+    response = await async_client.put(
+        f"/users/{test_officer_user.id}",
+        json={"role": "supervisor"},
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["role"] == "supervisor"
+
+    result = await async_session.execute(select(AuditLog).where(AuditLog.event_type == "role_change"))
+    log = result.scalars().first()
+    assert log is not None
+    assert "bypass=true" in log.details
+    assert "@" not in log.details
+    assert test_officer_user.email not in log.details
