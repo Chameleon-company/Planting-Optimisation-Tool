@@ -20,6 +20,7 @@ const mockFarm = (id: number): Farm => ({
   ph: 6.5,
   soil_texture: { name: "Loam" },
   area_ha: 10.5,
+  baseline_tree_count: null,
   latitude: -37.81234,
   longitude: 144.96345,
   coastal: false,
@@ -427,7 +428,8 @@ describe("FarmEditForm ", () => {
         expect.objectContaining({
           rainfall_mm: 900,
           coastal: true,
-        })
+        }),
+        undefined
       )
     );
   });
@@ -487,7 +489,8 @@ describe("FarmEditForm ", () => {
       expect.objectContaining({
         rainfall_mm: 900,
         coastal: true,
-      })
+      }),
+      undefined
     );
   });
 

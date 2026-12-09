@@ -116,5 +116,18 @@ export function validate(
     errors.agroforestry_type_ids = "Select at least one agroforestry type.";
   }
 
+  // Baseline tree count, optional non-negative whole number
+  if (mode === "edit" && form.baseline_tree_count !== undefined) {
+    const count = form.baseline_tree_count.trim();
+
+    if (
+      count !== "" &&
+      (!/^\d+$/.test(count) || !Number.isSafeInteger(Number(count)))
+    ) {
+      errors.baseline_tree_count =
+        "Please enter a whole number of 0 or greater.";
+    }
+  }
+
   return errors;
 }

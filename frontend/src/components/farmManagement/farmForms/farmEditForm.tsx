@@ -10,11 +10,16 @@ import type {
 } from "@/components/farmManagement/farmForms/farmConstantsForm";
 import { validate } from "@/components/farmManagement/farmForms/validate";
 import FarmFormFields from "@/components/farmManagement/farmForms/farmFormFields";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface EditFarmFormProps {
   farm: Farm;
   onCancel: () => void;
-  onSuccess: (farmId: number, payload: FarmUpdatePayload) => Promise<void>;
+  onSuccess: (
+    farmId: number,
+    payload: FarmUpdatePayload,
+    baselineTreeCount?: number | null
+  ) => Promise<void>;
 }
 
 function getAgroforestryIds(farm: Farm): number[] {
@@ -36,6 +41,10 @@ export default function FarmEditForm({
   const { soilTextures, isLoading: soilTexturesLoading } = useSoilTextures();
   // const { agroforestryTypes, isLoading: agroforestryTypesLoading } = useAgroforestryTypes();
 
+  // Only admins can edit the baseline tree count
+  const { user } = useAuth();
+  const canEditBaselineTreeCount = user?.role === "admin";
+
   // Set form as type formstate to what it currently says it is in the db
   const [form, setForm] = useState<FormState>({
     rainfall_mm: String(farm.rainfall_mm),
@@ -44,6 +53,8 @@ export default function FarmEditForm({
     ph: String(farm.ph),
     soil_texture_id: "",
     area_ha: String(farm.area_ha),
+    baseline_tree_count:
+      farm.baseline_tree_count == null ? "" : String(farm.baseline_tree_count),
     latitude: String(farm.latitude),
     longitude: String(farm.longitude),
     coastal: farm.coastal,
@@ -128,28 +139,44 @@ export default function FarmEditForm({
       return;
     }
 
+    // Prepare baseline tree count only when an admin changes the value
+    let baselineTreeCount: number | null | undefined;
+
+    if (canEditBaselineTreeCount && form.baseline_tree_count !== undefined) {
+      const value = form.baseline_tree_count.trim();
+      const newCount = value === "" ? null : Number(value);
+
+      if (newCount !== farm.baseline_tree_count) {
+        baselineTreeCount = newCount;
+      }
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 
     // Try catch, call on success, and hand fields to it as payload
     // with elements parsed as their correct types
     try {
-      await onSuccess(farm.id, {
-        rainfall_mm: parseInt(form.rainfall_mm, 10),
-        temperature_celsius: parseInt(form.temperature_celsius, 10),
-        elevation_m: parseInt(form.elevation_m, 10),
-        ph: parseFloat(form.ph),
-        soil_texture_id: parseInt(form.soil_texture_id, 10),
-        area_ha: parseFloat(form.area_ha),
-        latitude: parseFloat(form.latitude),
-        longitude: parseFloat(form.longitude),
-        coastal: form.coastal,
-        nitrogen_fixing: form.nitrogen_fixing,
-        shade_tolerant: form.shade_tolerant,
-        bank_stabilising: form.bank_stabilising,
-        slope: parseFloat(form.slope),
-        agroforestry_type_ids: form.agroforestry_type_ids,
-      });
+      await onSuccess(
+        farm.id,
+        {
+          rainfall_mm: parseInt(form.rainfall_mm, 10),
+          temperature_celsius: parseInt(form.temperature_celsius, 10),
+          elevation_m: parseInt(form.elevation_m, 10),
+          ph: parseFloat(form.ph),
+          soil_texture_id: parseInt(form.soil_texture_id, 10),
+          area_ha: parseFloat(form.area_ha),
+          latitude: parseFloat(form.latitude),
+          longitude: parseFloat(form.longitude),
+          coastal: form.coastal,
+          nitrogen_fixing: form.nitrogen_fixing,
+          shade_tolerant: form.shade_tolerant,
+          bank_stabilising: form.bank_stabilising,
+          slope: parseFloat(form.slope),
+          agroforestry_type_ids: form.agroforestry_type_ids,
+        },
+        baselineTreeCount
+      );
     } catch {
       setSubmitError("Failed to update farm. Please try again.");
     } finally {
@@ -162,6 +189,7 @@ export default function FarmEditForm({
       <FarmFormFields
         form={form}
         errors={errors}
+        canEditBaselineTreeCount={canEditBaselineTreeCount}
         isSubmitting={isSubmitting || soilTexturesLoading}
         // isSubmitting={isSubmitting || soilTexturesLoading || agroforestryTypesLoading}
         onChange={handleChange}
