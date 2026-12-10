@@ -18,10 +18,11 @@ const { mockToastSuccess, mockToastError } = vi.hoisted(() => ({
   mockToastError: vi.fn(),
 }));
 
-vi.mock("react-hot-toast", () => ({
-  default: {
+vi.mock("../utils/notification", () => ({
+  notify: {
     success: mockToastSuccess,
     error: mockToastError,
+    warning: vi.fn(),
   },
 }));
 
