@@ -7,6 +7,7 @@ from sqlalchemy.future import select
 
 from src.models.auth_token import AuthToken
 from src.models.user import User
+from src.routers.auth import generic_email_response
 from src.services.authentication import create_auth_token, hash_token
 from src.utils.security import get_password_hash, verify_password
 
@@ -662,12 +663,13 @@ async def test_resend_verification_email_user_not_found(
     )
 
     assert response.status_code == 200
-    assert "verification link" in response.json()["message"]
+    assert response.json() == generic_email_response()
 
 
 async def test_resend_verification_email_already_verified(
     async_client: AsyncClient,
     async_session: AsyncSession,
+    mock_send_email,
 ):
     response = await async_client.post(
         "/auth/register",
@@ -691,8 +693,8 @@ async def test_resend_verification_email_already_verified(
         json={"email": "verified@test.com"},
     )
 
-    assert resend_response.status_code == 400
-    assert resend_response.json()["detail"] == "Account is already verified"
+    assert resend_response.status_code == 200
+    assert resend_response.json() == generic_email_response()
 
 
 async def test_resend_verification_email_success(
@@ -743,7 +745,7 @@ async def test_resend_verification_email_success(
     )
 
     assert resend_response.status_code == 200
-    assert resend_response.json()["message"] == "Verification email sent"
+    assert resend_response.json() == generic_email_response()
 
     assert len(sent_emails) == 1
     assert sent_emails[0]["recipient"] == "resend@test.com"
@@ -762,6 +764,34 @@ async def test_resend_verification_email_success(
     tokens = token_result.scalars().all()
 
     assert len(tokens) == 1
+
+
+async def test_resend_verification_same_response_for_every_account_state(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    mock_send_email,
+):
+    # set up one verified and one unverified account
+    for email in ("state_verified@example.com", "state_unverified@example.com"):
+        r = await async_client.post(
+            "/auth/register",
+            json={"email": email, "name": "State Test", "password": "Password1!", "role": "officer"},
+        )
+        assert r.status_code == 200
+
+    result = await async_session.execute(select(User).where(User.email == "state_verified@example.com"))
+    verified_user = result.scalar_one()
+    verified_user.is_verified = True
+    await async_session.flush()
+
+    responses = []
+    for email in ("state_unknown@example.com", "state_verified@example.com", "state_unverified@example.com"):
+        resp = await async_client.post("/auth/resend-verification", json={"email": email})
+        responses.append((resp.status_code, resp.json()))
+
+    # unknown verified and unverified must all look exactly the same
+    assert responses[0] == responses[1] == responses[2]
+    assert responses[0] == (200, generic_email_response())
 
 
 @pytest.mark.parametrize("submitted_role", ["officer", "supervisor", "admin"])
