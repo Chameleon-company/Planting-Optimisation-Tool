@@ -36,6 +36,11 @@ from src.utils.security import get_password_hash, validate_password, verify_pass
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
+def generic_email_response() -> dict:
+    # same answer whatever the account state so the endpoint cant be used to check if an email is registered
+    return {"message": "If an account exists for that email, a verification link has been sent."}
+
+
 async def send_verification_email_for_user(db: AsyncSession, user: User) -> None:
     token = await create_auth_token(
         db=db,
@@ -64,13 +69,10 @@ async def resend_verification_email(
     user = result.scalar_one_or_none()
 
     if not user:
-        return {"message": "If an unverified account exists for that email, a verification link has been sent"}
+        return generic_email_response()
 
     if user.is_verified:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Account is already verified",
-        )
+        return generic_email_response()
 
     await invalidate_user_tokens(
         db,
@@ -81,7 +83,7 @@ async def resend_verification_email(
     await send_verification_email_for_user(db, user)
     await db.commit()
 
-    return {"message": "Verification email sent"}
+    return generic_email_response()
 
 
 @router.post("/token", response_model=Token)
@@ -355,7 +357,7 @@ async def forgot_password(
             html_body=f'<p>Click this link to reset your password:</p><p><a href="{reset_link}">{reset_link}</a></p>',
         )
 
-    return {"message": "If an account with that email exists, a password reset email has been sent."}
+    return generic_email_response()
 
 
 @router.get("/reset-password/validate")
