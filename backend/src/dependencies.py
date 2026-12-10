@@ -37,12 +37,13 @@ def get_user_id(request: Request) -> str:
         return get_remote_address(request)
 
 
-def create_access_token(data: dict, expires_delta: timedelta | None = None):
+def create_access_token(data: dict, *, token_version: int, expires_delta: timedelta | None = None):
     """Creates a JWT access token with timezone-aware expiration.
 
     Args:
         data: Dictionary of claims to encode in the token.
               Standard format: {"sub": str(user_id), "role": user_role}
+        token_version: Current version stored on the authenticated user.
         expires_delta: Optional custom expiration duration.
                       If not provided, uses ACCESS_TOKEN_EXPIRE_MINUTES from settings.
                       Must be positive and no longer than the configured lifetime.
@@ -58,7 +59,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
         raise ValueError("Access token lifetime must be positive and no longer than the configured lifetime")
     expire = datetime.now(timezone.utc) + lifetime
 
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "token_version": token_version})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -76,8 +77,7 @@ async def get_current_user(
         User: The authenticated user ORM object
 
     Raises:
-        HTTPException: 401 Unauthorized if token is invalid, expired, the user is not found,
-            or the user has been deactivated
+        HTTPException: 401 if the token is invalid, expired or revoked, or the user is inactive.
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -85,11 +85,14 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM], options={"require": ["exp"]})
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM], options={"require": ["exp", "token_version"]})
         user_id: int = payload.get("sub")
         if user_id is None:
             raise credentials_exception
         token_data = TokenData(id=user_id)
+        token_version = payload["token_version"]
+        if type(token_version) is not int:
+            raise credentials_exception
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -102,9 +105,9 @@ async def get_current_user(
     result = await db.execute(select(User).filter(User.id == token_data.id))
     user = result.scalar_one_or_none()
 
-    # A deactivated user's existing tokens stop working immediately because the
-    # user is re-loaded from the database on every request.
-    if user is None or not user.is_active:
+    # The user is re-loaded from the database on every request, so deactivation
+    # and token revocation (logout, password change) take effect immediately.
+    if user is None or not user.is_active or token_version != user.token_version:
         raise credentials_exception
     return user
 

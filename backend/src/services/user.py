@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.user import User
 from src.schemas.constants import Role
 from src.schemas.user import UserCreate, UserUpdate
+from src.services.authentication import invalidate_access_tokens
 from src.utils.security import get_password_hash
 
 
@@ -80,6 +81,7 @@ async def update_user(db: AsyncSession, user_id: int, user: UserUpdate) -> User 
         db_user.name = user.name
     if user.password is not None:
         db_user.hashed_password = get_password_hash(user.password)
+        await invalidate_access_tokens(db, db_user.id)
     if user.role is not None:
         db_user.role = user.role
 
