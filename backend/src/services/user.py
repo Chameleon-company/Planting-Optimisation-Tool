@@ -24,7 +24,8 @@ async def create_user(db: AsyncSession, user: UserCreate) -> User:
         email=normalized_email,
         name=user.name,
         hashed_password=get_password_hash(user.password),
-        role=user.role,
+        role=Role.OFFICER,
+        requested_role=user.role,
     )
     db.add(db_user)
     await db.commit()

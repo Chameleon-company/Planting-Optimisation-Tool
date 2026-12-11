@@ -29,6 +29,16 @@ from src.schemas.nested_models import (
     UserReadNested,
 )
 
+# Read-only baseline tree count for farm responses. Only Admins can set it, through
+# PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
+BaselineTreeCountField = Annotated[
+    Optional[int],
+    Field(
+        title="Baseline tree count",
+        description="Number of established trees already present on the farm. Null means not recorded; 0 means recorded as no trees.",
+    ),
+]
+
 
 # Base Farm model used for validation
 class FarmBase(BaseModel):
@@ -74,12 +84,8 @@ class FarmBase(BaseModel):
         le=AREA_MAX,
         decimal_places=3,
     )
-    baseline_tree_count: int = Field(
-        default=0,
-        title="Baseline tree count",
-        description="Number of established trees already present on the farm",
-        ge=0,
-    )
+    # baseline_tree_count is deliberately not in FarmBase, so farm create (and
+    # FarmUpdate) ignore it. It is read-only here; see BaselineTreeCountField.
     latitude: Decimal = Field(
         title="Latitude",
         description="Geographic latitude",
@@ -135,7 +141,12 @@ class FarmRead(FarmBase):
     # I think it is the fields being exposed to the end-user
     # Of which these existing values would be useless
     id: int = Field(..., description="The unique database ID of the farm.")
-    owners: List[UserReadNested] = Field(default_factory=list, description="Users who own/supervise this farm.")
+    baseline_tree_count: BaselineTreeCountField = None
+    owners: List[UserReadNested] = Field(
+        default_factory=list,
+        description="Users who own/supervise this farm.",
+        exclude=True,
+    )
     soil_texture: SoilTextureReadNested = Field(..., description="The soil texture name and ID.")
     agroforestry_type: List[AgroforestryTypeReadNested] = Field(
         default_factory=list,  # default value if none currently exist will be [].
@@ -162,7 +173,8 @@ class FarmUpdate(BaseModel):
     ph: Optional[Annotated[Decimal, Field(ge=SOIL_PH_MIN, le=SOIL_PH_MAX, max_digits=2, decimal_places=1)]] = None
     soil_texture_id: Optional[SoilTextureID] = None
     area_ha: Optional[Annotated[Decimal, Field(ge=AREA_MIN, le=AREA_MAX, decimal_places=3)]] = None
-    baseline_tree_count: Optional[Annotated[int, Field(ge=0)]] = None
+    # baseline_tree_count is deliberately not here: only Admins can change it,
+    # through PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
     latitude: Optional[Annotated[Decimal, Field(ge=LATITUDE_MIN, le=LATITUDE_MAX, decimal_places=5)]] = None
     longitude: Optional[Annotated[Decimal, Field(ge=LONGITUDE_MIN, le=LONGITUDE_MAX, decimal_places=5)]] = None
     coastal: Optional[bool] = None
@@ -173,6 +185,16 @@ class FarmUpdate(BaseModel):
     slope: Optional[Annotated[Decimal, Field(ge=SLOPE_MIN, le=SLOPE_MAX, decimal_places=2)]] = None
     agroforestry_type_ids: Optional[List[AgroforestryTypeID]] = None
     external_id: Optional[int] = Field(default=None, title="Temporary identifier for CSV import")
+
+
+class FarmBaselineTreeCountUpdate(BaseModel):
+    # The key is required, so a client must send null on purpose to clear the count.
+    # strict=True rejects 12.5, "12" and true instead of coercing them to an integer.
+    baseline_tree_count: Optional[Annotated[int, Field(ge=0, strict=True)]] = Field(
+        ...,
+        title="Baseline tree count",
+        description="Established trees on the farm. Send null to mark it as not recorded.",
+    )
 
 
 class FarmBoundaryResponse(BaseModel):

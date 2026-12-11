@@ -58,16 +58,7 @@ export default function RecommendationPage() {
       {isLoading && <RecommendationSkeleton />}
 
       {hasSearched && !isLoading && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "20px",
-            padding: "0 40px",
-            width: "100%",
-            boxSizing: "border-box",
-          }}
-        >
+        <div className="rec-results-layout">
           <RecommendationTable
             title="Top Fit Species"
             data={topFits}

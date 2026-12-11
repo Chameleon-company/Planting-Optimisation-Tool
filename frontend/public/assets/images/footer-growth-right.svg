@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="245" viewBox="0 0 1200 245" preserveAspectRatio="none" fill="#24352B">
+<defs>
+    <g id="sapling">
+      <path d="M-5 5 Q-10 -42 12 -74 L18 -72 Q-2 -40 3 5Z
+               M6 -58 Q8 -85 38 -88 Q31 -64 6 -58Z
+               M2 -44 Q-25 -43 -36 -68 Q-8 -69 2 -44Z
+               M-2 -26 Q11 -50 31 -46 Q19 -24 -2 -26Z"/>
+    </g>
+  </defs>
+<path d="M-2 207 C208 190 356 214 563 206 S907 181 1202 199 V247 H-2Z"/>
+<path d="M419 209 Q420 194 439 198 Q437 210 419 209Z"/>
+<path d="M553 208 Q551 190 558 173 L561 174 Q555 192 557 208Z M556 187 Q541 186 535 172 Q549 172 556 187Z M558 179 Q561 165 576 163 Q573 175 558 179Z"/>
+<use href="#sapling" transform="translate(689 204) scale(.81)"/>
+<use href="#sapling" transform="translate(851 198) scale(1.13)"/>
+<g transform="translate(1045 193)">
+    <path d="M-11 8 Q-8 -51 6 -95 Q10 -125 5 -149 Q20 -123 15 -94 Q8 -43 13 8Z"/>
+    <use href="#sapling" transform="translate(3 -44) rotate(-46) scale(1.02)"/>
+    <use href="#sapling" transform="translate(8 -53) rotate(39) scale(.97)"/>
+    <use href="#sapling" transform="translate(9 -80) scale(.98)"/>
+  </g>
+</svg>

@@ -34,7 +34,7 @@ The model outputs:
 
 The model returns three things:
 
-1. **Warnings** - if any environmental condition falls outside the species's known optimal range, a note is printed. These do not block the prediction but flag potential risk factors.
+1. **Warnings** - if any environmental condition falls outside the species's known optimal range, or other potential risk factors are identified, a list of warnings is returned. These do not block the prediction but flag potential risk factors.
 2. **Predicted survival probability** - the higher this value, the more likely the tree will survive.
 3. **Prediction label** - `Survived` or `Died`, based on the tuned threshold.
 
@@ -108,3 +108,181 @@ The default 50% threshold results in very few "Died" predictions. Moving it usin
 - **Tree scan data:** TreeO2 (Dec 5)
 - **Farm environmental data:** farm_master.csv (temperature, rainfall, elevation, slope, pH per farm)
 - **Species optimal ranges:** species_20251222.csv (rainfall, temperature, elevation, pH min/max per species)
+---
+
+## Survivability Model Refactoring (#260)
+
+The survivability model has been refactored from the original
+Jupyter notebook into reusable Python modules to improve
+maintainability, testability and support backend integration.
+
+### Module Structure
+
+| Module | Description |
+|---|---|
+| `preprocessing.py` | Data cleaning, species name normalisation and feature engineering. |
+| `prediction.py` | Prediction input preparation, survival probability calculation and environmental warnings. |
+| `training.py` | LightGBM pipeline creation, model training and optimal threshold calculation. |
+| `model_io.py` | Saving and loading the trained model and classification threshold. |
+
+All modules are located in `src/survivability/`.
+
+### Data Preprocessing and Feature Engineering
+
+The `prepare_model_input()` function prepares tree and farm
+data for the survivability model.
+
+The preprocessing process includes:
+
+1. Cleaning numerical tree data.
+2. Standardising species names using known aliases.
+3. Merging tree records with farm environmental data.
+4. Removing records with missing environmental values.
+5. Calculating tree age in months.
+6. Calculating environmental distances from species-specific
+   optimal ranges.
+7. Selecting the 13 required model features.
+
+The model uses the following features:
+
+| Feature | Description |
+|---|---|
+| `temp_mean` | Mean annual temperature. |
+| `rain_mean` | Mean annual rainfall. |
+| `elev_mean` | Mean farm elevation. |
+| `slope_mean` | Mean farm slope. |
+| `ph` | Soil pH. |
+| `correct_tree_species_name` | Normalised tree species name. |
+| `trunk_circumference` | Tree trunk circumference. |
+| `planted_month` | Planting month. |
+| `age_months` | Tree age in months. |
+| `rain_outside_opt` | Distance outside optimal rainfall range. |
+| `temp_outside_opt` | Distance outside optimal temperature range. |
+| `elev_outside_opt` | Distance outside optimal elevation range. |
+| `ph_outside_opt` | Distance outside optimal soil pH range. |
+
+The `make_preprocessor()` function applies one-hot encoding
+to the species feature and passes numerical features directly
+to the LightGBM model.
+
+### Trained Model
+
+The trained LightGBM pipeline and classification threshold
+are stored in:
+
+`src/models/survivability/survivability_pipeline.joblib`
+
+The saved model can be loaded directly for prediction
+without requiring retraining.
+
+### Validation Results
+
+The refactored implementation was validated against the
+original survivability model notebook.
+
+- All 13 model features matched across 983,523 tree records.
+- The retrained model achieved a ROC-AUC of approximately 0.881.
+- The optimal death probability threshold was approximately 0.6218.
+- Prediction probabilities remained unchanged after saving
+  and reloading the trained model.
+
+### Unit Testing
+
+A total of 25 new unit tests were developed to verify the
+functionality of the refactored modules.
+
+The tests cover:
+
+- Data cleaning and preprocessing.
+- Feature engineering.
+- Prediction input preparation.
+- Survival prediction and environmental warnings.
+- Model training and threshold calculation.
+- Model saving and loading.
+
+The entire Data Science test suite was executed, and all
+152 tests passed.
+
+To run the tests from the `datascience` directory:
+
+```bash
+uv run python -m pytest
+```
+
+### Using the Survivability Model
+
+#### Loading the Model
+
+Run the following from the `datascience` directory:
+
+```python
+from src.survivability.model_io import load_model
+
+pipeline, threshold = load_model(
+    "src/models/survivability/survivability_pipeline.joblib"
+)
+```
+
+#### Additional Prediction Requirements
+
+| Parameter | Description |
+|---|---|
+| `optima_df` | DataFrame containing species-specific optimal environmental ranges. |
+| `pipeline` | Loaded prediction pipeline. |
+| `threshold` | Tuned death probability threshold. |
+| `slope_min` | Minimum observed farm slope. |
+| `slope_max` | Maximum observed farm slope. |
+
+The species optimal range DataFrame requires the following
+columns:
+
+- `species_name`
+- `rainfall_min`, `rainfall_max`
+- `temp_min`, `temp_max`
+- `alt_min`, `alt_max`
+- `ph_min`, `ph_max`
+
+#### Making a Prediction
+
+After preparing the species optimal ranges and slope bounds,
+the prediction function can be called as follows:
+
+```python
+from src.survivability.prediction import predict_survival
+
+result = predict_survival(
+    species_name="Ai-kamelli",
+    temp=24.5,
+    rain=1200,
+    elev=450,
+    slope=12,
+    ph=6.2,
+    trunk_circumference=15.0,
+    planted_month=3,
+    age_months=24,
+    optima_df=optima_df,
+    pipeline=pipeline,
+    threshold=threshold,
+    slope_min=slope_min,
+    slope_max=slope_max,
+)
+
+print(result)
+```
+
+#### Prediction Output
+
+| Key | Description |
+|---|---|
+| `survival_probability` | Estimated survival probability as a percentage (0–100). |
+| `prediction` | Classification label: `Survived` or `Died`. |
+| `warnings` | List of environmental and species-related warnings. |
+
+### Backend Integration
+
+The backend service should load the trained pipeline and
+threshold once during initialisation and reuse them for
+subsequent prediction requests.
+
+The `predict_survival()` function can be used to support
+the API endpoint planned under Ticket #261.
