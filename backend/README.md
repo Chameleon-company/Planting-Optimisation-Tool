@@ -96,6 +96,12 @@ Access tokens expire after 30 minutes by default. `ACCESS_TOKEN_EXPIRE_MINUTES`
 can be set to a shorter whole number of minutes (1-30). Users must sign in
 again when their token expires.
 
+Access tokens issued before token-version enforcement require users to sign in
+again. Logout invalidates all access tokens for the account, as do password
+changes and account deactivation. Clients must call `POST /auth/logout` with
+the bearer token and confirm success to revoke sessions on the server. Browser
+session handling is tracked separately in #624.
+
 To successfully run the `generate_environmental_profile` feature from the `GIS` subdirectory, a Google Earth Engine service account must be registered (service account details included in handover documentation).
 
 #### Once this is complete, please proceed to [justfile](#justfile-commands) for initial data ingestion.
