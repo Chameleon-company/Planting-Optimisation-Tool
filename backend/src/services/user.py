@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.user import User
@@ -31,6 +31,21 @@ async def create_user(db: AsyncSession, user: UserCreate) -> User:
     await db.commit()
     await db.refresh(db_user)
     return db_user
+
+
+async def count_active_admins(db: AsyncSession) -> int:
+    """Returns how many accounts are active admins (approved, verified and active)."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(User)
+        .where(
+            User.role == Role.ADMIN,
+            User.is_approved.is_(True),
+            User.is_verified.is_(True),
+            User.is_active.is_(True),
+        )
+    )
+    return result.scalar_one()
 
 
 async def list_users(db: AsyncSession, skip: int = 0, limit: int = 100) -> list[User]:
