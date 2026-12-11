@@ -6,7 +6,11 @@ import { FarmUpdatePayload } from "@/hooks/useFarms";
 interface EditFarmModalProps {
   farm: Farm;
   onClose: () => void;
-  onSuccess: (farmId: number, payload: FarmUpdatePayload) => Promise<void>;
+  onSuccess: (
+    farmId: number,
+    payload: FarmUpdatePayload,
+    baselineTreeCount?: number | null
+  ) => Promise<void>;
 }
 
 export default function EditFarmModal({

@@ -128,6 +128,64 @@ export function useFarms() {
     [getAccessToken]
   );
 
+  // Update baseline tree count, admins only
+  const updateBaselineTreeCount = useCallback(
+    async (
+      farmId: number,
+      baselineTreeCount: number | null
+    ): Promise<boolean> => {
+      const token = getAccessToken();
+
+      if (!token) {
+        setError("You must be logged in to perform this action.");
+        return false;
+      }
+
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch(
+          `${API_BASE}/farms/${farmId}/baseline-tree-count`,
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              baseline_tree_count: baselineTreeCount,
+            }),
+          }
+        );
+
+        if (!res.ok) {
+          let message = "Failed to update baseline tree count";
+
+          try {
+            const err = await res.json();
+            if (typeof err.detail === "string") {
+              message = err.detail;
+            }
+          } catch {
+            // Keep the default error message
+          }
+
+          throw new Error(message);
+        }
+
+        return true;
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Unexpected error");
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [getAccessToken]
+  );
+
   // Delete/DELETE, admins only, responds with 204 No Content on success
   const deleteFarm = useCallback(
     async (farmId: number): Promise<boolean> => {
@@ -173,5 +231,12 @@ export function useFarms() {
     [getAccessToken]
   );
 
-  return { isLoading, error, createFarm, updateFarm, deleteFarm };
+  return {
+    isLoading,
+    error,
+    createFarm,
+    updateFarm,
+    updateBaselineTreeCount,
+    deleteFarm,
+  };
 }

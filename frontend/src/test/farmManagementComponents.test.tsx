@@ -50,8 +50,9 @@ const mockFarm = (id: number): Farm => ({
   temperature_celsius: 22,
   elevation_m: 300,
   ph: 6.5,
-  soil_texture: { name: "Loam" },
+  soil_texture: { name: "Sandy Loam" },
   area_ha: 10.5,
+  baseline_tree_count: null,
   latitude: -37.81234,
   longitude: 144.96345,
   coastal: false,
@@ -69,15 +70,19 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-vi.mock("@/hooks/useSoilTextures", () => ({
-  useSoilTextures: () => ({
-    soilTextures: [
-      { id: 1, name: "Sandy Loam" },
-      { id: 2, name: "Clay" },
-    ],
-    isLoading: false,
-  }),
-}));
+vi.mock("@/hooks/useSoilTextures", () => {
+  const soilTextures = [
+    { id: 1, name: "Sandy Loam" },
+    { id: 2, name: "Clay" },
+  ];
+
+  return {
+    useSoilTextures: () => ({
+      soilTextures,
+      isLoading: false,
+    }),
+  };
+});
 
 const mockNavigate = vi.fn();
 const mockRefetch = vi.fn();
@@ -310,6 +315,126 @@ describe("RegisterFarmModal", () => {
 // EditFarmModal Tests
 describe("EditFarmModal", () => {
   const farm = mockFarm(5);
+  it("shows Not recorded when baseline tree count is null", () => {
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    const input = screen.getByLabelText(/baseline tree count/i);
+
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("placeholder", "Not recorded");
+  });
+
+  it("displays the recorded baseline tree count", () => {
+    render(
+      <EditFarmModal
+        farm={{ ...farm, baseline_tree_count: 120 }}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/baseline tree count/i)).toHaveValue("120");
+  });
+
+  it("displays zero when no trees are recorded", () => {
+    render(
+      <EditFarmModal
+        farm={{ ...farm, baseline_tree_count: 0 }}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/baseline tree count/i)).toHaveValue("0");
+  });
+
+  it("allows admins to edit the baseline tree count", () => {
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    expect(screen.getByLabelText(/baseline tree count/i)).toBeEnabled();
+  });
+
+  it("prevents supervisors from editing the baseline tree count", () => {
+    mockUseAuth.mockReturnValue({
+      user: { name: "Supervisor", role: "supervisor" },
+    });
+
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    expect(screen.getByLabelText(/baseline tree count/i)).toBeDisabled();
+  });
+
+  it("prevents officers from editing the baseline tree count", () => {
+    mockUseAuth.mockReturnValue({
+      user: { name: "Officer", role: "officer" },
+    });
+
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    expect(screen.getByLabelText(/baseline tree count/i)).toBeDisabled();
+  });
+
+  it("submits the updated baseline tree count", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={onSuccess} />
+    );
+
+    fireEvent.change(screen.getByLabelText(/baseline tree count/i), {
+      target: { value: "120" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(farm.id, expect.any(Object), 120);
+  });
+
+  it("submits null when the baseline tree count is cleared", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal
+        farm={{ ...farm, baseline_tree_count: 120 }}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/baseline tree count/i), {
+      target: { value: "" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(farm.id, expect.any(Object), null);
+  });
+
+  it("does not submit baseline tree count when unchanged", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal
+        farm={{ ...farm, baseline_tree_count: 120 }}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(
+      farm.id,
+      expect.any(Object),
+      undefined
+    );
+  });
 
   it("renders the modal title with the farm ID", () => {
     render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
@@ -417,6 +542,32 @@ const validForm: FormState = {
 };
 
 describe("validate", () => {
+  it.each(["120", "0", ""])(
+    "accepts valid baseline tree count: '%s'",
+    value => {
+      const errors = validate(
+        { ...validForm, baseline_tree_count: value },
+        "edit"
+      );
+
+      expect(errors.baseline_tree_count).toBeUndefined();
+    }
+  );
+
+  it.each(["-5", "2.5", "abc"])(
+    "rejects invalid baseline tree count: '%s'",
+    value => {
+      const errors = validate(
+        { ...validForm, baseline_tree_count: value },
+        "edit"
+      );
+
+      expect(errors.baseline_tree_count).toBe(
+        "Please enter a whole number of 0 or greater."
+      );
+    }
+  );
+
   it("returns no errors for a fully valid register form", () => {
     const errors = validate(validForm, "register");
     // A complete form should have an empty errors object
@@ -684,6 +835,50 @@ describe("useFarms", () => {
 
     expect(ok!).toBe(false);
     expect(result.current.error).toBe("Not found");
+  });
+
+  it.each([120, 0, null])(
+    "updateBaselineTreeCount sends the correct request for %s",
+    async value => {
+      const fetchSpy = vi
+        .spyOn(global, "fetch")
+        .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+      const { result } = renderHook(() => useFarms());
+
+      await act(async () => {
+        const ok = await result.current.updateBaselineTreeCount(42, value);
+        expect(ok).toBe(true);
+      });
+
+      const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+
+      expect(url).toMatch(/\/farms\/42\/baseline-tree-count$/);
+      expect(init.method).toBe("PUT");
+      expect((init.headers as Record<string, string>)["Authorization"]).toBe(
+        "Bearer mock-token"
+      );
+      expect(JSON.parse(init.body as string)).toEqual({
+        baseline_tree_count: value,
+      });
+    }
+  );
+
+  it("updateBaselineTreeCount returns false on forbidden response", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "Forbidden" }), { status: 403 })
+    );
+
+    const { result } = renderHook(() => useFarms());
+
+    let ok: boolean;
+
+    await act(async () => {
+      ok = await result.current.updateBaselineTreeCount(42, 120);
+    });
+
+    expect(ok!).toBe(false);
+    expect(result.current.error).toBe("Forbidden");
   });
 
   it("deleteFarm sends DELETE with the farm id in the URL", async () => {

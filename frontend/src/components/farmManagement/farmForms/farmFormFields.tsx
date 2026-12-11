@@ -29,6 +29,7 @@ interface AgroforestryType {
 interface FarmFormFieldsProps {
   form: FormState;
   errors: FormErrors;
+  canEditBaselineTreeCount?: boolean;
   isSubmitting: boolean;
   onChange: (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -42,6 +43,7 @@ interface FarmFormFieldsProps {
 export default function FarmFormFields({
   form,
   errors,
+  canEditBaselineTreeCount = false,
   isSubmitting,
   onChange,
   onAgroforestryToggle,
@@ -277,6 +279,36 @@ export default function FarmFormFields({
           ))}
         </div>
       </div>
+
+      {/* Baseline tree count */}
+      {form.baseline_tree_count !== undefined && (
+        <div className="register-farm-field register-farm-field-full">
+          <label className="register-farm-label" htmlFor="baseline_tree_count">
+            Baseline Tree Count (optional)
+          </label>
+          <input
+            id="baseline_tree_count"
+            name="baseline_tree_count"
+            type="text"
+            inputMode="numeric"
+            placeholder="Not recorded"
+            className={`register-farm-input ${errors.baseline_tree_count ? "register-farm-input-error" : ""}`}
+            value={form.baseline_tree_count}
+            onChange={onChange}
+            disabled={isSubmitting || !canEditBaselineTreeCount}
+          />
+          <small>
+            {canEditBaselineTreeCount
+              ? "Enter 0 if there are no trees. Leave blank if not recorded."
+              : "Only admins can edit the baseline tree count."}
+          </small>
+          {errors.baseline_tree_count && (
+            <span className="register-farm-error">
+              {errors.baseline_tree_count}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

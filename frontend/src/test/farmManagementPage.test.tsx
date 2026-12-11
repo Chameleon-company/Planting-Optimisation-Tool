@@ -10,6 +10,7 @@ import FarmsManagmentPage from "../pages/farmManagementPage";
 const mocks = vi.hoisted(() => ({
   createFarm: vi.fn(),
   updateFarm: vi.fn(),
+  updateBaselineTreeCount: vi.fn(),
   deleteFarm: vi.fn(),
   refetch: vi.fn(),
   toastSuccess: vi.fn(),
@@ -38,6 +39,7 @@ const mockFarm = (id: number) => ({
   ph: 6.5,
   soil_texture: { name: "Loam" },
   area_ha: 10.5,
+  baseline_tree_count: null,
   latitude: -37.81234,
   longitude: 144.96345,
   coastal: false,
@@ -76,6 +78,7 @@ vi.mock("@/hooks/useFarms", () => ({
     error: null,
     createFarm: mocks.createFarm,
     updateFarm: mocks.updateFarm,
+    updateBaselineTreeCount: mocks.updateBaselineTreeCount,
     deleteFarm: mocks.deleteFarm,
   }),
 }));
@@ -105,6 +108,7 @@ describe("FarmsManagmentPage", () => {
     vi.clearAllMocks();
     mocks.createFarm.mockResolvedValue(true);
     mocks.updateFarm.mockResolvedValue(true);
+    mocks.updateBaselineTreeCount.mockResolvedValue(true);
     mocks.deleteFarm.mockResolvedValue(true);
     mocks.refetch.mockResolvedValue(undefined);
   });

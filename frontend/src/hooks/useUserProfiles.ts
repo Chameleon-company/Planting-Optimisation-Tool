@@ -18,6 +18,7 @@ export interface Farm {
   ph: number;
   soil_texture: SoilTexture;
   area_ha: number;
+  baseline_tree_count: number | null;
   latitude: number;
   longitude: number;
   coastal: boolean;
