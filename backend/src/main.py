@@ -16,6 +16,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from src.dependencies import limiter
 from src.routers import (
     ahp,
+    approval_requests,
     auth,
     environmental_profile,
     exclusion_rules,
@@ -74,6 +75,7 @@ app.add_middleware(SlowAPIMiddleware)
 
 app.include_router(auth.router)
 app.include_router(user.router)  # included user router
+app.include_router(approval_requests.router)
 app.include_router(species.router)
 app.include_router(parameters.router)
 app.include_router(farm.router)
