@@ -39,6 +39,17 @@ BaselineTreeCountField = Annotated[
     ),
 ]
 
+# Largest value the farms.planned_tree_count column (PostgreSQL integer) can hold.
+MAX_PLANNED_TREE_COUNT = 2_147_483_647
+
+PlannedTreeCountField = Annotated[
+    Optional[int],
+    Field(
+        title="Planned trees this season",
+        description="Number of trees the farmer plans to plant this season. Null means not recorded.",
+    ),
+]
+
 
 # Base Farm model used for validation
 class FarmBase(BaseModel):
@@ -142,6 +153,7 @@ class FarmRead(FarmBase):
     # Of which these existing values would be useless
     id: int = Field(..., description="The unique database ID of the farm.")
     baseline_tree_count: BaselineTreeCountField = None
+    planned_tree_count: PlannedTreeCountField = None
     owners: List[UserReadNested] = Field(
         default_factory=list,
         description="Users who own/supervise this farm.",
@@ -175,6 +187,9 @@ class FarmUpdate(BaseModel):
     area_ha: Optional[Annotated[Decimal, Field(ge=AREA_MIN, le=AREA_MAX, decimal_places=3)]] = None
     # baseline_tree_count is deliberately not here: only Admins can change it,
     # through PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
+    # Send null to clear the planned trees (not recorded); leave the key out to keep the
+    # current value. strict=True rejects 12.5, "12" and true instead of coercing them.
+    planned_tree_count: Optional[Annotated[int, Field(ge=0, le=MAX_PLANNED_TREE_COUNT, strict=True)]] = None
     latitude: Optional[Annotated[Decimal, Field(ge=LATITUDE_MIN, le=LATITUDE_MAX, decimal_places=5)]] = None
     longitude: Optional[Annotated[Decimal, Field(ge=LONGITUDE_MIN, le=LONGITUDE_MAX, decimal_places=5)]] = None
     coastal: Optional[bool] = None

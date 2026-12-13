@@ -30,6 +30,9 @@ class Farm(Base):
     # None means "not recorded"; 0 means "recorded as no trees". Only Admins can set it,
     # through PUT /farms/{id}/baseline-tree-count.
     baseline_tree_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Trees the farmer plans to plant this season. None means not recorded. Set through
+    # the general farm update (PUT /farms/{id}) by anyone who can edit the farm.
+    planned_tree_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     latitude: Mapped[float] = mapped_column()  # 5 decimal points
     longitude: Mapped[float] = mapped_column()  # 5 decimal points
     coastal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
