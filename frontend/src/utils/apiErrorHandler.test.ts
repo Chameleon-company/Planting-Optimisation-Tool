@@ -35,6 +35,7 @@ describe("parseApiError", () => {
 
     expect(result.message).toBe("Permission denied");
     expect(result.detail).toBe("Permission denied");
+    expect(result.code).toBe("ERR_AUTH");
   });
 
   test("parses validation errors array from body.errors", () => {
@@ -52,13 +53,13 @@ describe("parseApiError", () => {
     expect(result.validationErrors[1].message).toBe("Password too short");
   });
 
-  test("sets isRateLimit true for status 429", () => {
+  test("sets isRateLimit true for status 429 and reads top-level error text", () => {
     const rateLimitResp: SimpleResponse = { status: 429 };
-    const result = parseApiError(rateLimitResp, {
-      message: "Too many requests",
-    });
+    const body = { error: "Too many requests, please retry later" };
+    const result = parseApiError(rateLimitResp, body);
 
     expect(result.isRateLimit).toBe(true);
+    expect(result.message).toBe("Too many requests, please retry later");
   });
 
   test("ignores malformed validation error items", () => {
@@ -72,5 +73,29 @@ describe("parseApiError", () => {
 
     expect(result.validationErrors.length).toBe(1);
     expect(result.validationErrors[0].field).toBe("name");
+  });
+
+  test("reads validation errors nested inside detail object", () => {
+    const body = {
+      detail: {
+        code: "VALIDATION_FAILED",
+        message: "Invalid input",
+        errors: [
+          { field: "username", message: "Username is required" },
+        ],
+      },
+    };
+    const result = parseApiError(baseResponse, body);
+
+    expect(result.code).toBe("VALIDATION_FAILED");
+    expect(result.message).toBe("Invalid input");
+    expect(result.validationErrors.length).toBe(1);
+    expect(result.validationErrors[0].field).toBe("username");
+  });
+
+  test("safe when body is not an object (non-JSON case)", () => {
+    const result = parseApiError(baseResponse, "plain text error");
+    expect(result.message).toBe("An unexpected error occurred");
+    expect(result.validationErrors).toEqual([]);
   });
 });
