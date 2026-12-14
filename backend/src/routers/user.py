@@ -7,7 +7,6 @@ All business logic is delegated to services.user.
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database import get_db_session
@@ -106,17 +105,7 @@ async def update_user(
             is_verified=target.is_verified,
             is_active=target.is_active,
         )
-        result = await db.execute(
-            select(func.count())
-            .select_from(User)
-            .where(
-                User.role == Role.ADMIN,
-                User.is_approved.is_(True),
-                User.is_verified.is_(True),
-                User.is_active.is_(True),
-            )
-        )
-        active_admin_count = result.scalar_one()
+        active_admin_count = await user_service.count_active_admins(db)
 
         decision = decide(
             ApprovalAction.CHANGE_ROLE,
@@ -210,6 +199,25 @@ async def delete_user(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_role(Role.ADMIN)),
 ):
+    target = await user_service.get_user_by_id(db, user_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    target_is_active_admin = is_active_admin(
+        target.role,
+        is_approved=target.is_approved,
+        is_verified=target.is_verified,
+        is_active=target.is_active,
+    )
+    if target_is_active_admin:
+        decision = decide(
+            ApprovalAction.DEACTIVATE_USER,
+            target_is_active_admin=True,
+            active_admin_count=await user_service.count_active_admins(db),
+        )
+        if decision.outcome == Outcome.DENIED:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=decision.error_code)
+
     deleted = await user_service.delete_user(db, user_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
