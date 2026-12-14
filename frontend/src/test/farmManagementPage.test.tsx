@@ -284,6 +284,78 @@ describe("FarmsManagmentPage", () => {
     });
   });
 
+  it("updates baseline tree count successfully", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <BrowserRouter>
+        <FarmsManagmentPage />
+      </BrowserRouter>
+    );
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByText(/edit/i));
+
+    await user.selectOptions(screen.getByLabelText(/soil texture/i), "1");
+
+    const baselineInput = screen.getByLabelText(/baseline tree count/i);
+
+    await user.clear(baselineInput);
+    await user.type(baselineInput, "120");
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(1, expect.any(Object));
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(1, 120);
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(
+        "Farm updated successfully"
+      );
+      expect(mocks.refetch).toHaveBeenCalled();
+    });
+
+    expect(mocks.toastError).not.toHaveBeenCalled();
+
+    expect(screen.queryByText(/edit farm #1/i)).not.toBeInTheDocument();
+  });
+
+  it("handles partial failure when updating baseline tree count fails", async () => {
+    mocks.updateBaselineTreeCount.mockResolvedValue(false);
+
+    const user = userEvent.setup();
+
+    render(
+      <BrowserRouter>
+        <FarmsManagmentPage />
+      </BrowserRouter>
+    );
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByText(/edit/i));
+
+    await user.selectOptions(screen.getByLabelText(/soil texture/i), "1");
+
+    const baselineInput = screen.getByLabelText(/baseline tree count/i);
+
+    await user.clear(baselineInput);
+    await user.type(baselineInput, "120");
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(1, expect.any(Object));
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(1, 120);
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "Farm details saved, but failed to update baseline tree count"
+      );
+      expect(mocks.refetch).toHaveBeenCalled();
+    });
+
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+
+    expect(screen.getByText(/edit farm #1/i)).toBeInTheDocument();
+  });
+
   it("shows error toast when updating a farm fails", async () => {
     mocks.updateFarm.mockResolvedValue(false);
 

@@ -57,6 +57,7 @@ const mocks = vi.hoisted(() => ({
   refetch: vi.fn(),
   replaceProfile: vi.fn(),
   updateFarm: vi.fn(),
+  updateBaselineTreeCount: vi.fn(),
   regenerateProfile: vi.fn(),
   clearActionFeedback: vi.fn(),
 }));
@@ -165,7 +166,11 @@ vi.mock("@/components/profile/profileSearchPanel", () => ({
 interface EditModalProps {
   farm: Farm;
   onClose: () => void;
-  onSuccess: (farmId: number, payload: FarmUpdatePayload) => Promise<void>;
+  onSuccess: (
+    farmId: number,
+    payload: FarmUpdatePayload,
+    baselineTreeCount?: number | null
+  ) => Promise<void>;
 }
 
 vi.mock("@/components/farmManagement/farmsEditModal", () => ({
@@ -182,6 +187,21 @@ vi.mock("@/components/farmManagement/farmsEditModal", () => ({
         }}
       >
         Save modal
+      </button>
+
+      <button
+        type="button"
+        onClick={() => {
+          void onSuccess(
+            farm.id,
+            {
+              rainfall_mm: 2000,
+            },
+            120
+          ).catch(() => undefined);
+        }}
+      >
+        Save baseline tree count
       </button>
 
       <button type="button" onClick={onClose}>
@@ -245,6 +265,7 @@ describe("ProfilePage #194 interactions", () => {
 
     mocks.useFarms.mockReturnValue({
       updateFarm: mocks.updateFarm,
+      updateBaselineTreeCount: mocks.updateBaselineTreeCount,
     });
 
     mocks.useProfileActions.mockReturnValue({
@@ -256,6 +277,7 @@ describe("ProfilePage #194 interactions", () => {
     });
 
     mocks.updateFarm.mockResolvedValue(true);
+    mocks.updateBaselineTreeCount.mockResolvedValue(true);
     mocks.refetch.mockResolvedValue(undefined);
 
     mocks.regenerateProfile.mockResolvedValue({
@@ -329,6 +351,76 @@ describe("ProfilePage #194 interactions", () => {
       expect(mockToastSuccess).toHaveBeenCalledWith(
         "Environmental profile updated successfully"
       );
+    });
+  });
+
+  it("updates baseline tree count successfully", async () => {
+    const user = userEvent.setup();
+
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Panel Edit" }));
+
+    await user.click(
+      screen.getByRole("button", { name: "Save baseline tree count" })
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(42, {
+        rainfall_mm: 2000,
+      });
+
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(42, 120);
+
+      expect(mocks.refetch).toHaveBeenCalledTimes(1);
+
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Environmental profile updated successfully"
+      );
+
+      expect(mockToastError).not.toHaveBeenCalled();
+
+      expect(
+        screen.queryByRole("dialog", {
+          name: "Edit farm modal",
+        })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("handles partial failure when updating baseline tree count fails", async () => {
+    mocks.updateBaselineTreeCount.mockResolvedValue(false);
+
+    const user = userEvent.setup();
+
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Panel Edit" }));
+
+    await user.click(
+      screen.getByRole("button", { name: "Save baseline tree count" })
+    );
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(42, {
+        rainfall_mm: 2000,
+      });
+
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(42, 120);
+
+      expect(mockToastError).toHaveBeenCalledWith(
+        "Farm details saved, but failed to update baseline tree count"
+      );
+
+      expect(mocks.refetch).toHaveBeenCalledTimes(1);
+
+      expect(mockToastSuccess).not.toHaveBeenCalled();
+
+      expect(
+        screen.getByRole("dialog", {
+          name: "Edit farm modal",
+        })
+      ).toBeInTheDocument();
     });
   });
 

@@ -542,7 +542,7 @@ const validForm: FormState = {
 };
 
 describe("validate", () => {
-  it.each(["120", "0", ""])(
+  it.each(["120", "0", "", "2147483647"])(
     "accepts valid baseline tree count: '%s'",
     value => {
       const errors = validate(
@@ -554,7 +554,7 @@ describe("validate", () => {
     }
   );
 
-  it.each(["-5", "2.5", "abc"])(
+  it.each(["-5", "2.5", "abc", "2147483648"])(
     "rejects invalid baseline tree count: '%s'",
     value => {
       const errors = validate(
@@ -563,7 +563,7 @@ describe("validate", () => {
       );
 
       expect(errors.baseline_tree_count).toBe(
-        "Please enter a whole number of 0 or greater."
+        "Enter a whole number up to 2,147,483,647"
       );
     }
   );
