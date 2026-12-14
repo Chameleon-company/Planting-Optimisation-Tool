@@ -89,3 +89,60 @@ async def test_slowapi_limiter_on_recommendations(
     for i in range(0, 11):
         response = await async_client.get(f"/recommendations/{farm.id}", headers=admin_auth_headers)
     assert response.status_code == 429
+
+
+async def test_failed_logins_on_one_account_do_not_block_another(
+    async_client: AsyncClient,
+    test_officer_user: User,
+    test_supervisor_user: User,
+):
+    """
+    Repeated failed logins on one account lock only that account.
+    Verifies that:
+    - After 5 failed attempts the next attempt for that account returns 429
+    - A different account can still log in from the same client
+    """
+    limiter.reset()
+
+    # use up the per account allowance with wrong passwords
+    for _ in range(5):
+        response = await async_client.post(
+            "/auth/token",
+            data={"username": "officer@test.com", "password": "wrongpassword"},
+        )
+        assert response.status_code == 401
+
+    # the targeted account is now limited even with the right password
+    response = await async_client.post(
+        "/auth/token",
+        data={"username": "officer@test.com", "password": "officerpassword"},
+    )
+    assert response.status_code == 429
+
+    # another account from the same client still gets in
+    response = await async_client.post(
+        "/auth/token",
+        data={"username": "supervisor@test.com", "password": "supervisorpassword"},
+    )
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
+
+async def test_repeated_successful_logins_are_not_limited(
+    async_client: AsyncClient,
+    test_officer_user: User,
+):
+    """
+    Successful logins do not count towards the per account limit.
+    Verifies that:
+    - A user can log in more times than the failed attempt allowance without being blocked
+    """
+    limiter.reset()
+
+    # more than the 5 failed attempt allowance but all successful
+    for _ in range(7):
+        response = await async_client.post(
+            "/auth/token",
+            data={"username": "officer@test.com", "password": "officerpassword"},
+        )
+        assert response.status_code == 200
