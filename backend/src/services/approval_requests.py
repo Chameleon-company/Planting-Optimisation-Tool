@@ -177,7 +177,7 @@ async def approve_request(db: AsyncSession, request_id: int, approver: User) -> 
     )
     if decision.outcome == Outcome.DENIED:
         raise ApprovalError(409, LAST_ADMIN, "The last active admin cannot be deactivated or demoted")
-    if decision.outcome not in (Outcome.REQUEST, Outcome.BYPASS):
+    if decision.outcome != Outcome.REQUEST:
         raise _target_changed()
 
     await _claim(db, request.id, status=ApprovalStatus.APPROVED, decided_by_id=approver.id)
