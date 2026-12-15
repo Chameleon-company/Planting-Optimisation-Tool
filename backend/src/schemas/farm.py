@@ -39,8 +39,9 @@ BaselineTreeCountField = Annotated[
     ),
 ]
 
-# Largest value the farms.planned_tree_count column (PostgreSQL integer) can hold.
-MAX_PLANNED_TREE_COUNT = 2_147_483_647
+# Largest value the tree count columns (PostgreSQL integer) can hold. Used for the
+# baseline and planned tree counts; the frontend form uses the same limit.
+MAX_TREE_COUNT = 2_147_483_647
 
 PlannedTreeCountField = Annotated[
     Optional[int],
@@ -189,7 +190,7 @@ class FarmUpdate(BaseModel):
     # through PUT /farms/{id}/baseline-tree-count (FarmBaselineTreeCountUpdate).
     # Send null to clear the planned trees (not recorded); leave the key out to keep the
     # current value. strict=True rejects 12.5, "12" and true instead of coercing them.
-    planned_tree_count: Optional[Annotated[int, Field(ge=0, le=MAX_PLANNED_TREE_COUNT, strict=True)]] = None
+    planned_tree_count: Optional[Annotated[int, Field(ge=0, le=MAX_TREE_COUNT, strict=True)]] = None
     latitude: Optional[Annotated[Decimal, Field(ge=LATITUDE_MIN, le=LATITUDE_MAX, decimal_places=5)]] = None
     longitude: Optional[Annotated[Decimal, Field(ge=LONGITUDE_MIN, le=LONGITUDE_MAX, decimal_places=5)]] = None
     coastal: Optional[bool] = None
@@ -202,16 +203,11 @@ class FarmUpdate(BaseModel):
     external_id: Optional[int] = Field(default=None, title="Temporary identifier for CSV import")
 
 
-# Largest value the farm.baseline_tree_count column (PostgreSQL integer) can hold.
-# The frontend form uses the same limit.
-MAX_BASELINE_TREE_COUNT = 2_147_483_647
-
-
 class FarmBaselineTreeCountUpdate(BaseModel):
     # The key is required, so a client must send null on purpose to clear the count.
     # strict=True rejects 12.5, "12" and true instead of coercing them to an integer.
     # le= returns a 422 for values the database column can't store, instead of a 500.
-    baseline_tree_count: Optional[Annotated[int, Field(ge=0, le=MAX_BASELINE_TREE_COUNT, strict=True)]] = Field(
+    baseline_tree_count: Optional[Annotated[int, Field(ge=0, le=MAX_TREE_COUNT, strict=True)]] = Field(
         ...,
         title="Baseline tree count",
         description="Established trees on the farm. Send null to mark it as not recorded.",

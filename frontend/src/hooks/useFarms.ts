@@ -23,7 +23,10 @@ export interface FarmCreatePayload {
 }
 
 // Updating accepts a partial payload
-export type FarmUpdatePayload = Partial<FarmCreatePayload>;
+export type FarmUpdatePayload = Partial<FarmCreatePayload> & {
+  // Planned trees this season. null clears it (not recorded); leave it out to keep it.
+  planned_tree_count?: number | null;
+};
 
 export function useFarms() {
   const { getAccessToken } = useAuth();

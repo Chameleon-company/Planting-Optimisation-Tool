@@ -19,6 +19,8 @@ export interface Farm {
   soil_texture: SoilTexture;
   area_ha: number;
   baseline_tree_count: number | null;
+  // Planned trees this season; null means not recorded
+  planned_tree_count?: number | null;
   latitude: number;
   longitude: number;
   coastal: boolean;
