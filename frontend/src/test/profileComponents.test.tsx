@@ -27,6 +27,7 @@ const mockFarm = (id: number): Farm => ({
 
   soil_texture: { name: "Loam" },
   area_ha: 12.345,
+  baseline_tree_count: null,
   latitude: -37.12345,
   longitude: 144.12345,
   coastal: true,

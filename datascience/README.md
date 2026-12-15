@@ -12,14 +12,26 @@
 │   ├── app - CLI application for recommendation system. Does not use database.
 │   ├── exclusion_rules - exclusion rules library code.
 │   ├── imputation - ML imputation service (imputation_service.py, __init__.py).
-│   ├── models/imputation/ - trained model artefacts (*.joblib).
+│   ├── models
+│   │   ├── imputation/ - trained imputation model artefacts (*.joblib).
+│   │   └── survivability/ - trained survivability model artefact.
 │   ├── scripts/growth_cleaning.py - TreeO2 data cleaning and growth rate computation.
 │   ├── scripts - miscellaneous scripts.
-│   └── suitability_scoring - suitability scoring library code.
+│   ├── suitability_scoring - suitability scoring library code.
+│   └── survivability - survivability prediction library.
+│       ├── __init__.py
+│       ├── preprocessing.py - data cleaning and feature engineering.
+│       ├── prediction.py - survival prediction and warnings.
+│       ├── training.py - model training and threshold tuning.
+│       └── model_io.py - model saving and loading.
 ├── suitability_scoring - documentation and Jupyter notebooks for the suitability scoring library.
 └── tests - pytest files for all libraries.
     ├── test_imputation_service.py - unit tests (mocked model).
-    └── test_imputation_integration.py - integration tests (real model).
+    ├──  test_imputation_integration.py - integration tests (real model).
+    ├── test_survivability_preprocessing.py
+    ├── test_survivability_prediction.py
+    ├── test_survivability_training.py
+    └── test_survivability_model_io.py
 ```
 
 ## Getting Started
@@ -55,11 +67,18 @@ You can also choose to run `uv run ruff check --fix` to automatically fix any li
 
 The Data Science module uses pytest for automated testing.
 
-The test suite includes unit and integration tests for the Data Science libraries, including the imputation service.
+The test suite includes unit and integration tests for the Data Science libraries, including the imputation service and survivability model.
+
+The survivability model tests cover data preprocessing, feature engineering, model training, prediction, and model saving and loading.
 
 The Data Science and GIS CI pipelines also include pytest coverage reporting.
 
-Run the tests using the project testing command defined in the project configuration.
+To run the entire Data Science test suite, execute the following command from the `datascience` directory:
+
+```bash
+uv run python -m pytest
+```
+
 
 # Models
 
@@ -83,6 +102,17 @@ Completed work includes:
 - Survivability model data remediation and baseline retraining.
 - Survivability model training logic improvements.
 - Survivability model feature engineering.
+- Survivability model refactoring into reusable Python modules.
+
+
+The refactored survivability model supports data preprocessing, feature engineering, model training and prediction without requiring the original notebook.
+
+- **Service:** `src/survivability/prediction.py` — exposes `predict_survival()`.
+- **Model artefact:** `src/models/survivability/survivability_pipeline.joblib`.
+- **Model loading:** `src/survivability/model_io.py` — exposes `load_model()`.
+- **To retrain:** use the training functions in `src/survivability/training.py`.
+- **Documentation:** [Tree Survival Prediction Model](docs/tree_survivability_model_doc.md).
+
 
 ## Suitability Scoring
 

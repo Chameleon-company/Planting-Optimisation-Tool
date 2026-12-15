@@ -489,6 +489,52 @@ async def test_last_admin_cannot_demote_themselves(
     assert test_admin_user.role == "admin"
 
 
+async def test_last_admin_cannot_be_deleted(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    # make sure this admin is the only active one
+    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
+    await async_session.flush()
+
+    response = await async_client.delete(f"/users/{test_admin_user.id}", headers=admin_auth_headers)
+    assert response.status_code == 409
+    assert response.json()["detail"] == "last_admin"
+
+    result = await async_session.execute(select(User).where(User.id == test_admin_user.id))
+    assert result.scalar_one_or_none() is not None
+
+
+async def test_deactivated_admin_does_not_count_when_deleting_last_admin(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    # a second admin exists but is deactivated, so test_admin_user is still the last active admin
+    other_admin = User(
+        name="Inactive Admin",
+        email="inactive_admin_delete_test@test.com",
+        hashed_password=get_password_hash("password"),
+        role="admin",
+        is_verified=True,
+        is_approved=True,
+        is_active=False,
+    )
+    async_session.add(other_admin)
+    await async_session.flush()
+
+    # the test database may already hold other admins, so make this one the only active admin
+    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
+    await async_session.flush()
+
+    response = await async_client.delete(f"/users/{test_admin_user.id}", headers=admin_auth_headers)
+    assert response.status_code == 409
+    assert response.json()["detail"] == "last_admin"
+
+
 async def test_sole_admin_role_change_is_audit_logged_as_bypass(
     async_client: AsyncClient,
     async_session: AsyncSession,

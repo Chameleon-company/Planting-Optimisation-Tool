@@ -1055,7 +1055,7 @@ async def test_non_admin_cannot_set_baseline_tree_count(
     assert await _baseline_audit_entries(async_session) == []
 
 
-@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True])
+@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True, 2_147_483_648])
 async def test_baseline_tree_count_rejects_invalid_values(
     async_client: AsyncClient,
     async_session: AsyncSession,
@@ -1075,6 +1075,26 @@ async def test_baseline_tree_count_rejects_invalid_values(
     assert response.status_code == 422
     await async_session.refresh(farm)
     assert farm.baseline_tree_count == 40
+
+
+async def test_baseline_tree_count_accepts_the_maximum_value(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": 2_147_483_647},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 200
+    await async_session.refresh(farm)
+    assert farm.baseline_tree_count == 2_147_483_647
 
 
 async def test_baseline_tree_count_requires_the_field(

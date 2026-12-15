@@ -48,7 +48,7 @@ function ProfilePage() {
     replaceProfile,
   } = useSearchProfiles(debouncedQuery);
 
-  const { updateFarm } = useFarms();
+  const { updateFarm, updateBaselineTreeCount } = useFarms();
 
   const {
     regenerateProfile,
@@ -76,13 +76,36 @@ function ProfilePage() {
 
   const handleEditSuccess = async (
     farmId: number,
-    payload: FarmUpdatePayload
+    payload: FarmUpdatePayload,
+    baselineTreeCount?: number | null
   ) => {
+    // Check permission before updating the baseline tree count
+    if (baselineTreeCount !== undefined && user?.role !== "admin") {
+      toast.error("Only admins can edit the baseline tree count");
+      return;
+    }
+
     const updated = await updateFarm(farmId, payload);
 
     if (!updated) {
       toast.error("Failed to update farm");
       throw new Error("Failed to update farm.");
+    }
+
+    // Update baseline tree count only if the value has changed
+    if (baselineTreeCount !== undefined) {
+      const baselineUpdated = await updateBaselineTreeCount(
+        farmId,
+        baselineTreeCount
+      );
+
+      if (!baselineUpdated) {
+        toast.error(
+          "Farm details saved, but failed to update baseline tree count"
+        );
+        await refetch();
+        return;
+      }
     }
 
     setEditingFarm(null);
