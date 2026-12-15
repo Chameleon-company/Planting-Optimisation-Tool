@@ -41,6 +41,7 @@ function createFarm(id: number, rainfall = 800): Farm {
     ph: 6.5,
     soil_texture: { name: "Loam" },
     area_ha: 12.345,
+    baseline_tree_count: null,
     latitude: -37.12345,
     longitude: 144.12345,
     coastal: true,

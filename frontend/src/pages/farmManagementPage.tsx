@@ -45,6 +45,7 @@ export default function FarmsManagementPage() {
     error: mutationError,
     createFarm,
     updateFarm,
+    updateBaselineTreeCount,
     deleteFarm,
   } = useFarms();
 
@@ -74,20 +75,45 @@ export default function FarmsManagementPage() {
     setEditingFarm(farm);
   };
 
-  // If updateFarm method has returned true when handed ID and edited portion
-  // Then, set editing modal to empty, and refetch farms list
+  // Update farm details and baseline tree count if changed
+  // Close the modal and refetch farm data when all updates succeed
   const handleEditSuccess = async (
     farmId: number,
-    payload: FarmUpdatePayload
+    payload: FarmUpdatePayload,
+    baselineTreeCount?: number | null
   ) => {
-    const ok = await updateFarm(farmId, payload);
-    if (ok) {
-      toast.success("Farm updated successfully");
-      setEditingFarm(null);
-      await refetch();
-    } else {
-      toast.error("Failed to update farm");
+    // Check permission before updating the baseline tree count
+    if (baselineTreeCount !== undefined && user?.role !== "admin") {
+      toast.error("Only admins can edit the baseline tree count");
+      return;
     }
+
+    const ok = await updateFarm(farmId, payload);
+
+    if (!ok) {
+      toast.error("Failed to update farm");
+      return;
+    }
+
+    // Update baseline tree count only if the value has changed
+    if (baselineTreeCount !== undefined) {
+      const baselineOk = await updateBaselineTreeCount(
+        farmId,
+        baselineTreeCount
+      );
+
+      if (!baselineOk) {
+        toast.error(
+          "Farm details saved, but failed to update baseline tree count"
+        );
+        await refetch();
+        return;
+      }
+    }
+
+    toast.success("Farm updated successfully");
+    setEditingFarm(null);
+    await refetch();
   };
 
   // If farm selected, await delete farm method, then clear selected farm ID and refetch
