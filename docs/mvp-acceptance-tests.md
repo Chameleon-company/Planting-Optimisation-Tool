@@ -51,7 +51,7 @@ Use synthetic (made-up) data only. The synthetic dataset should include these fa
 | Farm C | An agroforestry practice and crops recorded, including a sun-loving crop |
 | Farm D | No agroforestry practice or crops recorded |
 | Farm E | A different farmer from Farm A |
-| Farm F | No linked farmer |
+| Farm F | No linked farmer and no VPA |
 | Farm G | A linked farmer ID, but not linked to the Officer test account |
 
 Officers can only open their own farms, so link Farms A to F to the Officer test account. Do not link Farm G to the Officer.
@@ -85,7 +85,7 @@ For each test, record:
 | AT-01-1 | Officer | 1. Open **Recommendations**.<br>2. Choose Farm A. | Recommended species are listed with their scores. No species appears in both the recommended and the excluded lists. | | |
 | AT-01-2 | Officer | 1. Open **Recommendations** for Farm A.<br>2. Look at the excluded species. | Each excluded species shows the reason it was excluded. | | |
 | AT-01-3 | Admin | 1. Note Farm A's recommendations.<br>2. Edit Farm A and change one environmental value, such as pH, so a recommended species falls outside its range.<br>3. Open **Recommendations** again. | The affected species is no longer recommended, and the reason is shown. | | |
-| AT-01-4 | Admin<br>**Staging only** | 1. Open **Recommendations** for each of the Product Owner's test farms.<br>2. Compare the results with the accuracy measure agreed in #656. | Results meet the agreed accuracy target. Only summary results are recorded here, with no farm details. | | |
+| AT-01-4 | Admin<br>**Staging only** | 1. Open **Recommendations** for each of the Product Owner's test farms.<br>2. Ask the field team whether the top recommended species suit each farm. | The field team agrees the top species suit the farm on at least 80% of the test farms (Product Owner, 15 Dec). No excluded or "Plant with care" species appears in any mix. Only summary results are recorded here, with no farm details. | | |
 
 ## BR-02: Accurate baseline tree count
 
@@ -96,7 +96,7 @@ For each test, record:
 | AT-02-3 | Supervisor, then Officer | 1. Open **Farms** and try to edit Farm A's baseline tree count. | Neither role can change the count. | | |
 | AT-02-4 | Admin | 1. Open the **Sapling Calculator** for Farm A and note the additional capacity.<br>2. Change the baseline tree count by 50 and save.<br>3. Run the calculator again. | Additional capacity goes down by 50. It never drops below 0, even when the count is larger than the farm's capacity. | | |
 | AT-02-5 | Admin | 1. Register a new farm, then open it.<br>2. Edit Farm A, clear its baseline tree count and save.<br>3. Download Farm A's PDF report. | The register form has no baseline tree count field, and the new farm's count shows "Not recorded", not 0. Farm A's count also shows "Not recorded". The report says "Not recorded", with a note that the capacity assumes no existing trees. | | |
-| AT-02-6 | Admin<br>**Staging only** | 1. Compare the baseline counts for the Product Owner's test farms with the reference counts, as described in #653. | Counts meet the accuracy target agreed in #654. Only summary results are recorded here. | | |
+| AT-02-6 | Admin<br>**Staging only** | 1. Compare the baseline counts for the Product Owner's test farms with the reference counts, as described in #653. | The tool's count is within ±10% of the field count on each test farm (Product Owner, 15 Dec). Only summary results are recorded here. | | |
 
 ## BR-03: Additional planting capacity per species
 
@@ -108,6 +108,7 @@ For each test, record:
 | AT-03-4 | Officer | 1. Open a farm with zero additional capacity (or set its baseline count above its capacity). | No mix is shown, and a clear message says why, not a blank or an error. | | |
 | AT-03-5 | Officer | 1. Download Farm A's PDF report from **Recommendations**. | The mixes, totals and seedlings to collect (including the spare percentage) match the app. The report notes that the numbers assume block planting at 3 x 3 m spacing. | | |
 | AT-03-6 | Admin | 1. Set up synthetic farms matching the worked examples agreed in #633 (Farms X, Y and Z and the zero-capacity farm), with the default settings.<br>2. Check the numbers in each mix and the seedlings to collect. | The app gives the same numbers as the worked examples, including 1,100 seedlings for Farm X. | | |
+| AT-03-7 | Officer | 1. Open **Recommendations** for Farm F (no VPA linked). | The suitable species and the farm's total capacity are shown, with the note "No VPA linked – link this farm to a VPA to see the planting plan." No mixes or seedling numbers are shown (Product Owner, 15 Dec). | | |
 
 ## BR-04: Farm ID and farmer ID on the farm report
 
@@ -117,7 +118,7 @@ For each test, record:
 | AT-04-2 | Admin | 1. Import the same file again. | No duplicates are created. | | |
 | AT-04-3 | Admin | 1. Import a synthetic file with an extra column, such as a farmer name or payment details. | The extra column is not stored anywhere in the app. | | |
 | AT-04-4 | Supervisor, then Officer | 1. Try to import the CSV file. | Neither role can run the import. | | |
-| AT-04-5 | Admin | 1. Download Farm A's PDF report. | It shows Farm A's farm ID and farmer ID from the import (see #647). It no longer shows an app user's name as "Farm Owner". | | |
+| AT-04-5 | Admin | 1. Download Farm A's PDF report. | It shows Farm A's programme farm code (RM-0000 format) and farmer ID (the TreeO2 card ID) from the import (see #647). It no longer shows an app user's name as "Farm Owner". | | |
 | AT-04-6 | Admin | 1. Download the reports for Farm A and Farm E. | Each report shows its own farmer's ID. | | |
 | AT-04-7 | Admin | 1. Download Farm F's report. | The farmer ID shows "Not recorded". | | |
 
@@ -181,7 +182,7 @@ The expected results follow the rules agreed with the Product Owner in #641.
 |---|---|---|---|---|---|
 | BR-01 | 4 | | | | |
 | BR-02 | 6 | | | | |
-| BR-03 | 6 | | | | |
+| BR-03 | 7 | | | | |
 | BR-04 | 7 | | | | |
 | BR-34 | 6 | | | | |
 | BR-05 | 3 | | | | |
