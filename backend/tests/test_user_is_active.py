@@ -3,7 +3,9 @@
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 
+from src.models.audit_log import AuditLog
 from src.models.user import User
 
 pytestmark = pytest.mark.asyncio
@@ -32,6 +34,17 @@ async def test_inactive_user_cannot_log_in(async_client: AsyncClient, async_sess
     )
     assert response.status_code == 403
     assert response.json()["detail"] == "Your account has been deactivated."
+    # Verify failed login generates a sanitized audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "login_failed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=account_deactivated"
 
 
 async def test_inactive_user_with_wrong_password_gets_generic_401(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User):
@@ -44,6 +57,19 @@ async def test_inactive_user_with_wrong_password_gets_generic_401(async_client: 
         data={"username": "admin@test.com", "password": "not-the-password"},
     )
     assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect username or password"
+
+    # Verify failed login generates a sanitized audit log
+    audit_result = await async_session.execute(
+        select(AuditLog).where(
+            AuditLog.user_id == test_admin_user.id,
+            AuditLog.event_type == "login_failed",
+        )
+    )
+    audit_log = audit_result.scalar_one_or_none()
+
+    assert audit_log is not None
+    assert audit_log.details == "outcome=failure reason=invalid_credentials"
 
 
 async def test_existing_token_stops_working_after_deactivation(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User, admin_auth_headers: dict):
