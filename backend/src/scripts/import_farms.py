@@ -25,7 +25,7 @@ async def get_test_user_token():
         if not user:
             raise Exception(f"User {USER_EMAIL} not found. Run create_test_user.py first.")
 
-        token = create_access_token(data={"sub": str(user.id)})
+        token = create_access_token(data={"sub": str(user.id)}, token_version=user.token_version)
         return token
 
 
