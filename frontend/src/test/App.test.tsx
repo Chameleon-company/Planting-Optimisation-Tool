@@ -7,6 +7,14 @@ vi.mock("@/components/calculator/FarmMap", () => ({
   default: () => null,
 }));
 
+vi.mock("../utils/speciesApi", () => ({
+  getAllSpecies: vi.fn().mockResolvedValue([]),
+  getSoilTextures: vi.fn().mockResolvedValue([]),
+  createSpecies: vi.fn(),
+  updateSpecies: vi.fn(),
+  deleteSpecies: vi.fn(),
+}));
+
 vi.mock("../contexts/AuthContext", async () => {
   const actual = await vi.importActual<
     typeof import("../contexts/AuthContext")
