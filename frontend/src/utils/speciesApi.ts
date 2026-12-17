@@ -132,8 +132,24 @@ function formatApiError(error: unknown): string {
     return error.error;
   }
 
+  // Preserve messages from structured backend errors.
+  // Example: { detail: { code: "RATE_LIMITED", message: "Too many requests" } }
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "detail" in error &&
+    typeof error.detail === "object" &&
+    error.detail !== null &&
+    "message" in error.detail &&
+    typeof error.detail.message === "string" &&
+    error.detail.message.trim()
+  ) {
+    return error.detail.message;
+  }
+
   return "API error";
 }
+
 // ---------- SPECIES ----------
 
 export async function getAllSpecies(token: string): Promise<Species[]> {
