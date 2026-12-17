@@ -55,7 +55,7 @@ async def test_read_farm_success_and_authorization_check(
     await async_session.refresh(user_b)
 
     # Create auth headers for user_a
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     # Setup: Create farms
@@ -126,7 +126,7 @@ async def test_profile_owner_access(
     await async_session.flush()
     await async_session.refresh(user_a)
 
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     farm_data = {
@@ -194,7 +194,7 @@ async def test_profile_blocks_non_owner(
     await async_session.refresh(user_a)
     await async_session.refresh(user_b)
 
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     farm_data = {
@@ -706,8 +706,8 @@ async def test_farm_with_multiple_owners_both_can_access(
     await async_session.commit()
     await async_session.refresh(farm)
 
-    token_a = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
-    token_b = create_access_token(data={"sub": str(user_b.id), "role": user_b.role})
+    token_a = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
+    token_b = create_access_token(data={"sub": str(user_b.id), "role": user_b.role}, token_version=user_b.token_version)
 
     response_a = await async_client.get(f"/farms/{farm.id}", headers={"Authorization": f"Bearer {token_a}"})
     response_b = await async_client.get(f"/farms/{farm.id}", headers={"Authorization": f"Bearer {token_b}"})

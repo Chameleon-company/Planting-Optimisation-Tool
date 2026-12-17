@@ -1,7 +1,7 @@
 """Add farmer, location and VPA reference data and optional farm links.
 
 Revision ID: 64f08cf2ae73
-Revises: b7e2d4a91c35
+Revises: b1c2d3e4f5g6
 Create Date: 2026-12-15
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "64f08cf2ae73"
-down_revision = "b7e2d4a91c35"
+down_revision = "b1c2d3e4f5g6"
 branch_labels = None
 depends_on = None
 

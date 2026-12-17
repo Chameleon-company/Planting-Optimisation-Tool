@@ -241,6 +241,7 @@ erDiagram
     VARCHAR(255) name "indexed"
     VARCHAR(50) requested_role "nullable"
     VARCHAR(50) role "indexed"
+    INTEGER token_version
   }
 
   vpa_implementers {

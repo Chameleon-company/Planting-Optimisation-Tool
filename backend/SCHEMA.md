@@ -256,6 +256,7 @@
 | `is_verified` | `Boolean` | No | No |  |
 | `is_approved` | `Boolean` | No | No |  |
 | `is_active` | `Boolean` | No | No |  |
+| `token_version` | `Integer` | No | No |  |
 | `requested_role` | `String` | Yes | No |  |
 | `role` | `String` | No | No |  |
 ## TABLE: `vpa_implementers`
