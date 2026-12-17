@@ -9,6 +9,11 @@
 ├── notebooks/imputation_model_training.ipynb - trains and evaluates the ML imputation pipeline.
 ├── notebooks/growth_model_training.ipynb - trains and evaluates the tree growth rate model.
 ├── src
+│   ├── api - FastAPI service for survivability prediction.
+│   │   ├── __init__.py
+│   │   ├── main.py - API endpoints.
+│   │   ├── schemas.py - request and response schemas.
+│   │   └── dependencies.py - API dependencies and model loading.
 │   ├── app - CLI application for recommendation system. Does not use database.
 │   ├── exclusion_rules - exclusion rules library code.
 │   ├── imputation - ML imputation service (imputation_service.py, __init__.py).
@@ -113,6 +118,40 @@ The refactored survivability model supports data preprocessing, feature engineer
 - **To retrain:** use the training functions in `src/survivability/training.py`.
 - **Documentation:** [Tree Survival Prediction Model](docs/tree_survivability_model_doc.md).
 
+### Survivability Prediction API
+
+The survivability prediction API provides access to the trained survivability model through REST endpoints using FastAPI. It accepts tree and farm environmental information and returns the predicted survival probability, survival classification and environmental warnings.
+
+#### Running the API
+
+From the `datascience` directory, install the required dependencies:
+
+```bash
+uv sync
+```
+
+Start the API server:
+
+```bash
+uv run uvicorn src.api.main:app --reload
+```
+
+The API will be available at `http://127.0.0.1:8000`.
+
+#### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks whether the API is running. |
+| POST | `/predict/survivability` | Returns the predicted survival probability, classification and environmental warnings. |
+
+#### API Documentation and Testing
+
+Interactive API documentation is available through Swagger UI at `http://127.0.0.1:8000/docs`.
+
+Swagger UI allows developers to view the request and response schemas, submit prediction requests and test the API endpoints directly.
+
+The API also validates incoming requests before passing the input data to the survivability model.
 
 ## Suitability Scoring
 
