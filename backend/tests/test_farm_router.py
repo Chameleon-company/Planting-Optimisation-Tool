@@ -55,7 +55,7 @@ async def test_read_farm_success_and_authorization_check(
     await async_session.refresh(user_b)
 
     # Create auth headers for user_a
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     # Setup: Create farms
@@ -126,7 +126,7 @@ async def test_profile_owner_access(
     await async_session.flush()
     await async_session.refresh(user_a)
 
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     farm_data = {
@@ -194,7 +194,7 @@ async def test_profile_blocks_non_owner(
     await async_session.refresh(user_a)
     await async_session.refresh(user_b)
 
-    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
+    access_token = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     farm_data = {
@@ -706,8 +706,8 @@ async def test_farm_with_multiple_owners_both_can_access(
     await async_session.commit()
     await async_session.refresh(farm)
 
-    token_a = create_access_token(data={"sub": str(user_a.id), "role": user_a.role})
-    token_b = create_access_token(data={"sub": str(user_b.id), "role": user_b.role})
+    token_a = create_access_token(data={"sub": str(user_a.id), "role": user_a.role}, token_version=user_a.token_version)
+    token_b = create_access_token(data={"sub": str(user_b.id), "role": user_b.role}, token_version=user_b.token_version)
 
     response_a = await async_client.get(f"/farms/{farm.id}", headers={"Authorization": f"Bearer {token_a}"})
     response_b = await async_client.get(f"/farms/{farm.id}", headers={"Authorization": f"Bearer {token_b}"})
@@ -1055,7 +1055,7 @@ async def test_non_admin_cannot_set_baseline_tree_count(
     assert await _baseline_audit_entries(async_session) == []
 
 
-@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True])
+@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True, 2_147_483_648])
 async def test_baseline_tree_count_rejects_invalid_values(
     async_client: AsyncClient,
     async_session: AsyncSession,
@@ -1075,6 +1075,26 @@ async def test_baseline_tree_count_rejects_invalid_values(
     assert response.status_code == 422
     await async_session.refresh(farm)
     assert farm.baseline_tree_count == 40
+
+
+async def test_baseline_tree_count_accepts_the_maximum_value(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm(async_session, test_admin_user, baseline_tree_count=40)
+
+    response = await async_client.put(
+        f"/farms/{farm.id}/baseline-tree-count",
+        json={"baseline_tree_count": 2_147_483_647},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 200
+    await async_session.refresh(farm)
+    assert farm.baseline_tree_count == 2_147_483_647
 
 
 async def test_baseline_tree_count_requires_the_field(

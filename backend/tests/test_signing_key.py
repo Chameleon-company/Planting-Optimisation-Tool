@@ -116,7 +116,7 @@ def test_access_token_default_lifetime_is_30_minutes(monkeypatch):
     assert Settings(_env_file=None).ACCESS_TOKEN_EXPIRE_MINUTES == 30
     monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 30)
     before = datetime.now(timezone.utc).timestamp()
-    token = create_access_token({"sub": "123"})
+    token = create_access_token({"sub": "123"}, token_version=0)
     after = datetime.now(timezone.utc).timestamp()
     payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     assert before + 1799 <= payload["exp"] <= after + 1800
@@ -133,13 +133,13 @@ def test_rejects_invalid_access_token_lifetimes(monkeypatch, minutes):
 def test_rejects_invalid_custom_token_lifetimes(monkeypatch, minutes):
     monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 30)
     with pytest.raises(ValueError):
-        create_access_token({"sub": "123"}, expires_delta=timedelta(minutes=minutes))
+        create_access_token({"sub": "123"}, token_version=0, expires_delta=timedelta(minutes=minutes))
 
 
 def test_accepts_shorter_custom_token_lifetime(monkeypatch):
     monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 30)
     before = datetime.now(timezone.utc).timestamp()
-    token = create_access_token({"sub": "123"}, expires_delta=timedelta(minutes=5))
+    token = create_access_token({"sub": "123"}, token_version=0, expires_delta=timedelta(minutes=5))
     after = datetime.now(timezone.utc).timestamp()
     payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     assert before + 299 <= payload["exp"] <= after + 300
@@ -152,7 +152,7 @@ def test_rate_limit_identity_rejects_token_without_expiry():
 
 
 async def test_placeholder_signed_token_cannot_impersonate_admin(monkeypatch):
-    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_approved=True, is_active=True)
+    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_approved=True, is_active=True, token_version=0)
     result = MagicMock()
     result.scalar_one_or_none.return_value = admin
     db = AsyncMock()
@@ -188,7 +188,7 @@ async def test_key_rotation_and_invalid_expiry_reject_admin_tokens(monkeypatch):
     old_key = secrets.token_urlsafe(32)
     new_key = secrets.token_urlsafe(32)
     wrong_key = secrets.token_urlsafe(32)
-    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_active=True)
+    admin = User(id=123, name="Test Admin", email="admin@example.com", role="admin", hashed_password="unused", is_active=True, token_version=0)
     result = MagicMock()
     result.scalar_one_or_none.return_value = admin
     db = AsyncMock()
@@ -199,13 +199,13 @@ async def test_key_rotation_and_invalid_expiry_reject_admin_tokens(monkeypatch):
 
     monkeypatch.setattr("src.routers.user.user_service.list_pending_users", AsyncMock(return_value=[]))
     monkeypatch.setattr(settings, "SECRET_KEY", old_key)
-    old_token = create_access_token({"sub": str(admin.id)})
+    old_token = create_access_token({"sub": str(admin.id)}, token_version=admin.token_version)
     monkeypatch.setattr(settings, "SECRET_KEY", new_key)
     expiry = datetime.now(timezone.utc) + timedelta(minutes=10)
     wrong_token = jwt.encode({"sub": str(admin.id), "exp": expiry}, wrong_key, algorithm=settings.ALGORITHM)
     no_expiry = jwt.encode({"sub": str(admin.id)}, new_key, algorithm=settings.ALGORITHM)
     expired = jwt.encode({"sub": str(admin.id), "exp": datetime.now(timezone.utc) - timedelta(seconds=1)}, new_key, algorithm=settings.ALGORITHM)
-    current_token = create_access_token({"sub": str(admin.id)})
+    current_token = create_access_token({"sub": str(admin.id)}, token_version=admin.token_version)
     app.dependency_overrides[get_db_session] = override_db
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -215,5 +215,33 @@ async def test_key_rotation_and_invalid_expiry_reject_admin_tokens(monkeypatch):
             db.execute.assert_not_awaited()
             response = await client.get("/users/pending", headers={"Authorization": f"Bearer {current_token}"})
             assert response.status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_db_session, None)
+
+
+@pytest.mark.parametrize("role", ["admin", "officer"])
+async def test_revoked_and_legacy_tokens_rejected_for_profile_and_export(role):
+    user = User(id=123, name="Test User", email="test@example.com", role=role, hashed_password="unused", is_active=True, is_approved=True, token_version=1)
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = user
+    db = AsyncMock()
+    db.execute.return_value = result
+
+    async def override_db():
+        yield db
+
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=10)
+    tokens = [
+        create_access_token({"sub": str(user.id)}, token_version=0),
+        jwt.encode({"sub": str(user.id), "exp": expiry}, settings.SECRET_KEY, algorithm=settings.ALGORITHM),
+        jwt.encode({"sub": str(user.id), "exp": expiry, "token_version": True}, settings.SECRET_KEY, algorithm=settings.ALGORITHM),
+    ]
+    app.dependency_overrides[get_db_session] = override_db
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            for token in tokens:
+                for path in ("/auth/users/me", "/reports/farm/1/export/docx"):
+                    response = await client.get(path, headers={"Authorization": f"Bearer {token}"})
+                    assert response.status_code == 401
     finally:
         app.dependency_overrides.pop(get_db_session, None)
