@@ -866,3 +866,230 @@ async def test_verified_and_approved_user_cant_access_admin_resources(async_clie
     token = login.json()["access_token"]
     response = await async_client.get("/users/pending", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 403
+
+
+async def test_logout_invalidates_token(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User):
+    """Test that logout invalidates the user's access token.
+
+    Verifies that:
+    - A token works before logout
+    - After logout, the same token is rejected with 401
+    - The user's token version is updated on logout
+    """
+    # Login to get a token
+    login_response = await async_client.post(
+        "/auth/token",
+        data={"username": "admin@test.com", "password": "adminpassword"},
+    )
+    assert login_response.status_code == 200
+    token = login_response.json()["access_token"]
+
+    # Token should work before logout
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "admin@test.com"
+
+    # Call logout endpoint
+    logout_response = await async_client.post(
+        "/auth/logout",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert logout_response.status_code == 200
+    assert logout_response.json()["message"] == "Logged out successfully"
+
+    # Check that the token version was updated
+    result = await async_session.execute(select(User).filter(User.id == test_admin_user.id))
+    user = result.scalar_one()
+    assert user.token_version == 1
+
+    # Token should no longer work after logout
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 401
+
+
+async def test_logout_then_login_again(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User):
+    """Test that a new token works after logout and re-login.
+
+    Verifies that:
+    - Old token is rejected after logout
+    - New token obtained from new login works
+    - New token is accepted by authenticated endpoints
+    """
+    # First login
+    login_response1 = await async_client.post(
+        "/auth/token",
+        data={"username": "admin@test.com", "password": "adminpassword"},
+    )
+    assert login_response1.status_code == 200
+    old_token = login_response1.json()["access_token"]
+
+    # Logout
+    logout_response = await async_client.post(
+        "/auth/logout",
+        headers={"Authorization": f"Bearer {old_token}"},
+    )
+    assert logout_response.status_code == 200
+
+    # Old token should not work
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {old_token}"},
+    )
+    assert response.status_code == 401
+
+    # Second login
+    login_response2 = await async_client.post(
+        "/auth/token",
+        data={"username": "admin@test.com", "password": "adminpassword"},
+    )
+    assert login_response2.status_code == 200
+    new_token = login_response2.json()["access_token"]
+
+    # New token should work
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {new_token}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "admin@test.com"
+
+    assert (await async_client.get("/auth/users/me", headers={"Authorization": f"Bearer {old_token}"})).status_code == 401
+    assert (await async_client.post("/auth/logout", headers={"Authorization": f"Bearer {new_token}"})).status_code == 200
+    assert (await async_client.get("/auth/users/me", headers={"Authorization": f"Bearer {old_token}"})).status_code == 401
+    assert (await async_client.get("/auth/users/me", headers={"Authorization": f"Bearer {new_token}"})).status_code == 401
+
+
+async def test_password_reset_invalidates_tokens(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Test that password reset invalidates all existing access tokens.
+
+    Verifies that:
+    - Token works before password reset
+    - After password reset, old token is rejected with 401
+    - New token from new login with new password works
+    - The token version is updated on password reset
+    """
+    sent_emails = []
+
+    async def mock_send_email(
+        recipient: str | None = None,
+        subject: str = "",
+        body: str | None = None,
+        html_body: str | None = None,
+        **kwargs,
+    ):
+        sent_emails.append(
+            {
+                "recipient": recipient,
+                "subject": subject,
+                "body": body or "",
+                "html_body": html_body or "",
+            }
+        )
+
+    monkeypatch.setattr("src.routers.auth.send_email", mock_send_email)
+
+    # Login to get a token
+    login_response = await async_client.post(
+        "/auth/token",
+        data={"username": "admin@test.com", "password": "adminpassword"},
+    )
+    assert login_response.status_code == 200
+    old_token = login_response.json()["access_token"]
+
+    # Token should work before password reset
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {old_token}"},
+    )
+    assert response.status_code == 200
+
+    # Trigger password reset
+    forgot_response = await async_client.post(
+        "/auth/forgot-password",
+        json={"email": "admin@test.com"},
+    )
+    assert forgot_response.status_code == 200
+
+    # Extract reset token from sent emails
+    assert len(sent_emails) >= 1
+    reset_email = sent_emails[-1]
+    reset_token = reset_email["body"].split("token=")[-1].strip()
+
+    # Reset password
+    new_password = "NewPassword2!"
+    reset_response = await async_client.post(
+        "/auth/reset-password",
+        json={"token": reset_token, "new_password": new_password},
+    )
+    assert reset_response.status_code == 200
+
+    # Check that the token version was updated
+    result = await async_session.execute(select(User).filter(User.id == test_admin_user.id))
+    user = result.scalar_one()
+    assert user.token_version == 1
+
+    # Old token should no longer work after password reset
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {old_token}"},
+    )
+    assert response.status_code == 401
+
+    # New password should work for login
+    new_login_response = await async_client.post(
+        "/auth/token",
+        data={"username": "admin@test.com", "password": new_password},
+    )
+    assert new_login_response.status_code == 200
+    new_token = new_login_response.json()["access_token"]
+
+    # New token should work
+    response = await async_client.get(
+        "/auth/users/me",
+        headers={"Authorization": f"Bearer {new_token}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "admin@test.com"
+
+
+async def test_officer_logout_revokes_report_export(async_client: AsyncClient, test_officer_user: User):
+    """Test that logout revokes an officer's token on an authenticated endpoint and a report export."""
+    login = await async_client.post("/auth/token", data={"username": test_officer_user.email, "password": "officerpassword"})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    export_path = "/reports/farm/1/export/docx"
+
+    # Before logout the token is accepted. Farm 1 may not exist or belong to this
+    # officer, so the export can return 403 or 404, but never 401.
+    assert (await async_client.get("/auth/users/me", headers=headers)).status_code == 200
+    assert (await async_client.get(export_path, headers=headers)).status_code != 401
+
+    assert (await async_client.post("/auth/logout", headers=headers)).status_code == 200
+
+    # After logout the same token is rejected on both endpoints.
+    assert (await async_client.get("/auth/users/me", headers=headers)).status_code == 401
+    assert (await async_client.get(export_path, headers=headers)).status_code == 401
+
+
+async def test_admin_password_update_revokes_existing_token(async_client: AsyncClient, test_admin_user: User, test_officer_user: User, admin_auth_headers: dict):
+    """Test that an admin changing a user's password revokes that user's existing tokens."""
+    login = await async_client.post("/auth/token", data={"username": test_officer_user.email, "password": "officerpassword"})
+    assert login.status_code == 200
+    old_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    updated = await async_client.put(f"/users/{test_officer_user.id}", headers=admin_auth_headers, json={"password": "NewPassword2!"})
+    assert updated.status_code == 200
+    assert (await async_client.get("/auth/users/me", headers=old_headers)).status_code == 401
+    login = await async_client.post("/auth/token", data={"username": test_officer_user.email, "password": "NewPassword2!"})
+    assert login.status_code == 200
+    assert (await async_client.get("/auth/users/me", headers={"Authorization": f"Bearer {login.json()['access_token']}"})).status_code == 200
