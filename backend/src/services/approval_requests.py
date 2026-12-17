@@ -8,9 +8,11 @@ a request out of "pending", even if two admins act at the same moment. Every che
 that UPDATE, so a failed check never leaves a half-decided request behind.
 """
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -25,6 +27,7 @@ from src.services.approval_rules import LAST_ADMIN, OWN_REQUEST, Outcome, decide
 # Error codes for the API contract (see #606)
 ALREADY_DECIDED = "already_decided"
 TARGET_CHANGED = "target_changed"
+REQUEST_PENDING = "request_pending"
 NOT_FOUND = "not_found"
 
 
@@ -48,6 +51,14 @@ def _already_decided() -> ApprovalError:
 
 def _target_changed() -> ApprovalError:
     return ApprovalError(409, TARGET_CHANGED, "The user or the rules have changed since this request was made")
+
+
+def _request_pending() -> ApprovalError:
+    return ApprovalError(409, REQUEST_PENDING, "This user already has a request waiting for a second admin")
+
+
+def _last_admin() -> ApprovalError:
+    return ApprovalError(409, LAST_ADMIN, "The last active admin cannot be deactivated or demoted")
 
 
 def _to_read(request: ApprovalRequest, target_email: str, requested_by_email: str) -> ApprovalRequestRead:
@@ -136,20 +147,21 @@ def _check_target_still_matches(request: ApprovalRequest, target: User) -> None:
         raise _target_changed()
 
 
-def _apply_action(db: AsyncSession, request: ApprovalRequest, target: User, actor_id: int) -> None:
+def _apply_action(db: AsyncSession, request: ApprovalRequest, target: User, actor_id: int, *, bypass: bool = False) -> None:
     """Runs the requested change on the target and records the matching audit entry. The caller commits."""
     action = ApprovalAction(request.action)
+    flag = str(bypass).lower()
     if action == ApprovalAction.APPROVE_USER:
         target.role = Role(request.target_role).value
         target.is_approved = True
-        _audit(db, actor_id, "user_approve", f"target_user_id={target.id} role={target.role} bypass=false")
+        _audit(db, actor_id, "user_approve", f"target_user_id={target.id} role={target.role} bypass={flag}")
     elif action == ApprovalAction.CHANGE_ROLE:
         old_role = target.role
         target.role = Role(request.target_role).value
-        _audit(db, actor_id, "role_change", f"target_user_id={target.id} old_role={old_role} new_role={target.role} bypass=false")
+        _audit(db, actor_id, "role_change", f"target_user_id={target.id} old_role={old_role} new_role={target.role} bypass={flag}")
     else:
         target.is_active = False
-        _audit(db, actor_id, "user_deactivate", f"target_user_id={target.id} bypass=false")
+        _audit(db, actor_id, "user_deactivate", f"target_user_id={target.id} bypass={flag}")
 
 
 async def approve_request(db: AsyncSession, request_id: int, approver: User) -> ApprovalRequestRead:
@@ -173,10 +185,11 @@ async def approve_request(db: AsyncSession, request_id: int, approver: User) -> 
         ApprovalAction(request.action),
         new_role=request.target_role,
         target_is_active_admin=is_active_admin(target.role, is_approved=target.is_approved, is_verified=target.is_verified, is_active=target.is_active),
-        active_admin_count=await user_service.count_active_admins(db),
+        active_admin_count=await user_service.lock_active_admins(db),
     )
     if decision.outcome == Outcome.DENIED:
-        raise ApprovalError(409, LAST_ADMIN, "The last active admin cannot be deactivated or demoted")
+        raise _last_admin()
+    # a bypass is not the approval of a pending request (contract v1.2): if only one active admin is left, the request is stale
     if decision.outcome != Outcome.REQUEST:
         raise _target_changed()
 
@@ -208,3 +221,89 @@ async def reject_request(db: AsyncSession, request_id: int, actor: User) -> Appr
     await db.commit()
 
     return await get_request(db, request.id)
+
+
+@dataclass(frozen=True)
+class SubmitResult:
+    """What happened to an action that needs a second admin.
+
+    executed is True when there was only one active admin, so the change was made immediately
+    (a bypass). Otherwise a pending request was created and the change has not been made.
+    """
+
+    executed: bool
+    request: ApprovalRequestRead
+
+
+async def has_pending_request(db: AsyncSession, target_user_id: int) -> bool:
+    """Returns True if the user already has a request waiting for a second admin."""
+    result = await db.execute(select(ApprovalRequest.id).where(ApprovalRequest.target_user_id == target_user_id, ApprovalRequest.status == ApprovalStatus.PENDING.value).limit(1))
+    return result.scalar_one_or_none() is not None
+
+
+async def submit_action(db: AsyncSession, action: ApprovalAction, target: User, actor: User, new_role: Role | None = None) -> SubmitResult:
+    """Handles a user-management action that needs a second admin.
+
+    With two or more active admins this creates a pending request. With exactly one, the change is
+    made at once and recorded as a bypass. It never lets the last active admin be removed.
+
+    The active admins are locked first, so two requests made at the same moment cannot both pass
+    the last-admin check.
+
+    Raises:
+        ApprovalError: request_pending or target_changed or last_admin (all 409).
+    """
+    active_admin_count = await user_service.lock_active_admins(db)
+    if active_admin_count == 0:
+        # nobody can approve anything, so refuse rather than create a request no one can decide
+        raise _last_admin()
+
+    if await has_pending_request(db, target.id):
+        raise _request_pending()
+
+    if action == ApprovalAction.DEACTIVATE_USER and not target.is_active:
+        raise _target_changed()
+
+    decision = decide(
+        action,
+        new_role=new_role,
+        target_is_active_admin=is_active_admin(target.role, is_approved=target.is_approved, is_verified=target.is_verified, is_active=target.is_active),
+        active_admin_count=active_admin_count,
+    )
+    if decision.outcome == Outcome.DENIED:
+        raise _last_admin()
+    if decision.outcome == Outcome.EXECUTE:
+        # callers only send actions that need a second admin
+        raise ValueError(f"{action.value} does not need a second admin")
+
+    role_value = Role(new_role).value if new_role is not None else None
+    is_bypass = decision.outcome == Outcome.BYPASS
+    now = datetime.now(timezone.utc)
+    request = ApprovalRequest(
+        action=action.value,
+        target_user_id=target.id,
+        target_role=role_value,
+        requested_by_id=actor.id,
+        status=ApprovalStatus.APPROVED.value if is_bypass else ApprovalStatus.PENDING.value,
+        decided_by_id=actor.id if is_bypass else None,
+        is_bypass=is_bypass,
+        decided_at=now if is_bypass else None,
+    )
+
+    try:
+        # a savepoint, so a lost race on the one-pending-per-target index fails cleanly
+        async with db.begin_nested():
+            db.add(request)
+            await db.flush()
+    except IntegrityError:
+        raise _request_pending()
+
+    details = f"request_id={request.id} action={request.action} target_user_id={target.id} requested_by_id={actor.id}"
+    if is_bypass:
+        _apply_action(db, request, target, actor.id, bypass=True)
+        _audit(db, actor.id, "approval_bypass", details)
+    else:
+        _audit(db, actor.id, "approval_requested", details)
+    await db.commit()
+
+    return SubmitResult(executed=is_bypass, request=await get_request(db, request.id))

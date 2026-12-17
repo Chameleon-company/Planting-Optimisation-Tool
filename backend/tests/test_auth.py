@@ -1082,14 +1082,11 @@ async def test_officer_logout_revokes_report_export(async_client: AsyncClient, t
     assert (await async_client.get(export_path, headers=headers)).status_code == 401
 
 
-async def test_admin_password_update_revokes_existing_token(async_client: AsyncClient, test_admin_user: User, test_officer_user: User, admin_auth_headers: dict):
-    """Test that an admin changing a user's password revokes that user's existing tokens."""
-    login = await async_client.post("/auth/token", data={"username": test_officer_user.email, "password": "officerpassword"})
-    assert login.status_code == 200
-    old_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
-    updated = await async_client.put(f"/users/{test_officer_user.id}", headers=admin_auth_headers, json={"password": "NewPassword2!"})
+async def test_admin_own_password_update_revokes_existing_token(async_client: AsyncClient, test_admin_user: User, admin_auth_headers: dict):
+    """Test that an admin changing their own password revokes their existing tokens."""
+    updated = await async_client.put(f"/users/{test_admin_user.id}", headers=admin_auth_headers, json={"password": "NewPassword2!"})
     assert updated.status_code == 200
-    assert (await async_client.get("/auth/users/me", headers=old_headers)).status_code == 401
-    login = await async_client.post("/auth/token", data={"username": test_officer_user.email, "password": "NewPassword2!"})
+    assert (await async_client.get("/auth/users/me", headers=admin_auth_headers)).status_code == 401
+    login = await async_client.post("/auth/token", data={"username": test_admin_user.email, "password": "NewPassword2!"})
     assert login.status_code == 200
     assert (await async_client.get("/auth/users/me", headers={"Authorization": f"Bearer {login.json()['access_token']}"})).status_code == 200
