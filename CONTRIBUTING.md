@@ -30,6 +30,18 @@ Make your changes to what you're working on.
 
 A few important points to keep in mind to make sure your contributions are safe, clean, and easy to review:  
 
+**Farm and farmer data confidentiality**
+
+- Real farm or farmer data must never be committed to the repository, included in tests, or shared in team chats.
+- Do not add, modify, or copy farm datasets, species/reference datasets, or logos into the repository.
+- Do not add or change soil shapefiles, waterways data, or the DEM until their public-use status is confirmed.
+- Existing tracked data files are retained temporarily for setup; do not modify or copy them. Their replacement and removal are coordinated separately.
+- Keep local datasets on your machine only, in one of these folders (Git ignores new files in them): `backend/src/scripts/data/`, `datascience/data/`, `gis/sapling_estimation/data/`.
+- Clear notebook outputs and saved widget state before committing, because they can contain real data. In Jupyter clear all cell outputs and widget state, then save and stage the notebook.
+- With the Git hook installed, an automated check (`scripts/check_confidential_data.py`) runs before commits; it also runs on pull requests in CI. It blocks additions and modifications to data-file formats, including synthetic datasets, until a specific safe-data rule is added, and it rejects notebooks with saved outputs or widget state. CI checks each PR commit, including data later deleted. A repository administrator must configure the data safety job as a required check for protected branches.
+- The check cannot identify every confidential file or modified copy. Review all changes for confidential content, regardless of filename or format.
+- If data is committed by mistake, tell the Project Lead straight away. Deleting it in a new commit does not remove it from the Git history.
+
 1. **Never commit secrets or credentials** – do not include API keys, passwords, or `.env` files in your commits. Use environment variables or secret management instead.  
 
 2. **Run linting and formatting** – make sure your code follows the project’s style guidelines before committing:
