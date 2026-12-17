@@ -1,3 +1,4 @@
+import gzip
 import json
 import shutil
 import subprocess
@@ -8,6 +9,9 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "check_confidential_data.py"
 HOOK = Path(__file__).resolve().parents[2] / "frontend/.husky/pre-commit"
+
+# Made-up rows in the same shape as real farm data, used for copy detection tests.
+SAMPLE_ROWS = "external_id,ph,rainfall_mm,elevation_m,longitude,latitude\n1,6.2,1959,585,126.6757,-8.5688\n2,6.4,1960,481,126.68015,-8.56758\n3,8.2,2021,179,126.66465,-8.64226\n"
 
 
 class ConfidentialDataCheckTests(unittest.TestCase):
@@ -166,6 +170,86 @@ class ConfidentialDataCheckTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1)
         self.assertIn("exactly matches a tracked data asset", result.stderr)
+
+    def commit_sample_rows(self):
+        rows_file = self.repo / "backend/src/scripts/data/sample_rows.csv"
+        rows_file.write_text(SAMPLE_ROWS, encoding="utf-8")
+        self.run_git("add", "backend/src/scripts/data/sample_rows.csv")
+        self.run_git("commit", "-qm", "sample rows")
+
+    def test_reformatted_copy_is_blocked(self):
+        self.commit_sample_rows()
+        reformatted = SAMPLE_ROWS.replace(",", "\t").replace("\n", "\r\n")
+        (self.repo / "notes.txt").write_text(reformatted, encoding="utf-8", newline="")
+        self.run_git("add", "notes.txt")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("notes.txt: this file is a reformatted copy", result.stderr)
+
+    def test_single_copied_row_is_blocked(self):
+        self.commit_sample_rows()
+        doc = self.repo / "docs/example.md"
+        doc.parent.mkdir(parents=True)
+        doc.write_text("Example farm:\n\n    2, 6.4, 1960, 481, 126.68015, -8.56758\n", encoding="utf-8")
+        self.run_git("add", "docs/example.md")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("docs/example.md: contains 1 row(s) copied from backend/src/scripts/data/sample_rows.csv", result.stderr)
+
+    def test_rows_copied_into_notebook_code_are_blocked(self):
+        self.commit_sample_rows()
+        notebook = self.repo / "datascience/notebooks/example.ipynb"
+        source = ["rows = [\n", '    "1,6.2,1959,585,126.6757,-8.5688",\n', "]\n"]
+        notebook.write_text(json.dumps({"cells": [{"cell_type": "code", "outputs": [], "execution_count": None, "source": source}]}))
+        self.run_git("add", "datascience/notebooks/example.ipynb")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("example.ipynb: contains 1 row(s) copied", result.stderr)
+
+    def test_rows_copied_from_compressed_data_are_blocked(self):
+        archive = self.repo / "datascience/data/field_data.csv.gz"
+        archive.parent.mkdir(parents=True)
+        archive.write_bytes(gzip.compress(b"tree_id,height_cm,survived,plot\n101,154.5,True,plot_a\n"))
+        self.run_git("add", "datascience/data/field_data.csv.gz")
+        self.run_git("commit", "-qm", "compressed data")
+        sample = self.repo / "backend/tests/sample.py"
+        sample.parent.mkdir(parents=True)
+        sample.write_text('ROW = "101, 154.5, True, plot_a"\n', encoding="utf-8")
+        self.run_git("add", "backend/tests/sample.py")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sample.py: contains 1 row(s) copied from datascience/data/field_data.csv.gz", result.stderr)
+
+    def test_ci_blocks_copied_rows(self):
+        self.commit_sample_rows()
+        base = self.run_git("rev-parse", "HEAD").stdout.decode().strip()
+        (self.repo / "notes.md").write_text("3, 8.2, 2021, 179, 126.66465, -8.64226\n", encoding="utf-8")
+        self.run_git("add", "notes.md")
+        self.run_git("commit", "-qm", "add notes")
+
+        result = self.run_ci_check(base)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("notes.md: contains 1 row(s) copied", result.stderr)
+
+    def test_code_with_numbers_is_not_mistaken_for_data(self):
+        self.commit_sample_rows()
+        code = self.repo / "backend/src/settings.py"
+        code.parent.mkdir(parents=True, exist_ok=True)
+        code.write_text("TIMEOUT_SECONDS = 30\nBOUNDS = (126.5, -8.9, 127.4, -8.1)\n", encoding="utf-8")
+        self.run_git("add", "backend/src/settings.py")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_saved_notebook_output_is_blocked(self):
         notebook = self.repo / "datascience/notebooks/example.ipynb"
