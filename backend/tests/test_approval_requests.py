@@ -268,6 +268,29 @@ async def test_approving_when_the_target_already_has_the_role_returns_target_cha
     assert request.status == "pending"
 
 
+async def test_approving_does_not_run_a_bypass_when_only_one_active_admin_is_left(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    test_officer_user: User,
+    second_admin: User,
+):
+    request = await _add_request(async_session, target=test_officer_user, requested_by=test_admin_user, target_role="supervisor")
+    headers = await _login(async_client, second_admin.email, "Password1!")
+    # the requester is deactivated after asking, so the approver is now the only active admin and the rules would call for a bypass
+    await _only_active_admins(async_session, second_admin)
+
+    response = await async_client.post(f"/approval-requests/{request.id}/approve", headers=headers)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "target_changed"
+
+    await async_session.refresh(request)
+    await async_session.refresh(test_officer_user)
+    assert request.status == "pending"
+    assert test_officer_user.role == "officer"
+    assert await _audit_entries(async_session, "approval_approved", second_admin.id) == []
+
+
 async def test_approving_cannot_deactivate_the_last_active_admin(
     async_client: AsyncClient,
     async_session: AsyncSession,

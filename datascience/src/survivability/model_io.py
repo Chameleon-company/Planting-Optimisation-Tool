@@ -16,7 +16,11 @@ def save_model(pipeline, threshold, model_path):
 
 
 def load_model(model_path):
-    """Load the trained pipeline and decision threshold."""
+    """Load the trained pipeline and decision threshold.
+
+    Warning: Only load trusted model files, as joblib.load()
+    can execute arbitrary code during deserialization.
+    """
 
     model_data = joblib.load(model_path)
 

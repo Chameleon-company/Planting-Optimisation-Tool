@@ -9,6 +9,21 @@ from src.models.user import User
 pytestmark = pytest.mark.asyncio
 
 
+async def test_deactivation_increments_token_version(async_session: AsyncSession, test_admin_user: User):
+    """Deactivating a user revokes their tokens; reactivating does not bring them back."""
+    assert test_admin_user.token_version == 0
+
+    test_admin_user.is_active = False
+    await async_session.flush()
+    await async_session.refresh(test_admin_user)
+    assert test_admin_user.token_version == 1
+
+    test_admin_user.is_active = True
+    await async_session.flush()
+    await async_session.refresh(test_admin_user)
+    assert test_admin_user.token_version == 1
+
+
 async def test_new_users_default_to_active(test_admin_user: User):
     assert test_admin_user.is_active is True
 
@@ -57,14 +72,14 @@ async def test_existing_token_stops_working_after_deactivation(async_client: Asy
     assert after.status_code == 401
 
 
-async def test_reactivated_user_token_works_again(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User, admin_auth_headers: dict):
+async def test_reactivated_user_old_token_remains_revoked(async_client: AsyncClient, async_session: AsyncSession, test_admin_user: User, admin_auth_headers: dict):
     test_admin_user.is_active = False
     await async_session.flush()
     assert (await async_client.get("/auth/users/me", headers=admin_auth_headers)).status_code == 401
 
     test_admin_user.is_active = True
     await async_session.flush()
-    assert (await async_client.get("/auth/users/me", headers=admin_auth_headers)).status_code == 200
+    assert (await async_client.get("/auth/users/me", headers=admin_auth_headers)).status_code == 401
 
 
 async def test_users_me_exposes_is_active(async_client: AsyncClient, admin_auth_headers: dict):

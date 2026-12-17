@@ -189,7 +189,8 @@ async def approve_request(db: AsyncSession, request_id: int, approver: User) -> 
     )
     if decision.outcome == Outcome.DENIED:
         raise _last_admin()
-    if decision.outcome not in (Outcome.REQUEST, Outcome.BYPASS):
+    # a bypass is not the approval of a pending request (contract v1.2): if only one active admin is left, the request is stale
+    if decision.outcome != Outcome.REQUEST:
         raise _target_changed()
 
     await _claim(db, request.id, status=ApprovalStatus.APPROVED, decided_by_id=approver.id)
