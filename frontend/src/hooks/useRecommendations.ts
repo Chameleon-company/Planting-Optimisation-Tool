@@ -75,8 +75,8 @@ export function useRecommendations(farmId: string) {
     fetchRecs();
   }, [farmId]);
 
-  // Triggers the PDF generation and download from the reporting service.
-  const downloadPdf = async () => {
+  // Triggers the PDF or DOCX download from the reporting service.
+  const downloadReport = async (format: "pdf" | "docx") => {
     if (!farmId) return;
 
     if (!localStorage.getItem("access_token")) {
@@ -85,12 +85,15 @@ export function useRecommendations(farmId: string) {
     }
 
     try {
-      const response = await apiFetchUrl(`/reports/farm/${farmId}/export/pdf`, {
-        method: "GET",
-      });
+      const response = await apiFetchUrl(
+        `/reports/farm/${farmId}/export/${format}`,
+        {
+          method: "GET",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error("Failed to generate PDF");
+        throw new Error(`Failed to generate ${format.toUpperCase()}`);
       }
 
       const blob = await response.blob();
@@ -98,7 +101,7 @@ export function useRecommendations(farmId: string) {
 
       const a = document.createElement("a");
       a.href = url;
-      a.download = `farm_${farmId}_report.pdf`;
+      a.download = `farm_${farmId}_report.${format}`;
 
       document.body.appendChild(a);
       a.click();
@@ -106,9 +109,12 @@ export function useRecommendations(farmId: string) {
       window.URL.revokeObjectURL(url);
       a.remove();
     } catch {
-      setError("Error downloading PDF report.");
+      setError(`Error downloading ${format.toUpperCase()} report.`);
     }
   };
+
+  const downloadPdf = () => downloadReport("pdf");
+  const downloadDocx = () => downloadReport("docx");
 
   return {
     recs,
@@ -117,5 +123,6 @@ export function useRecommendations(farmId: string) {
     hasSearched,
     error,
     downloadPdf,
+    downloadDocx,
   };
 }
