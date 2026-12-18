@@ -16,6 +16,7 @@ export interface FormState {
   soil_texture_id: string;
   area_ha: string;
   baseline_tree_count?: string;
+  planned_tree_count?: string;
   latitude: string;
   longitude: string;
   coastal: boolean;
@@ -35,6 +36,7 @@ export interface FormErrors {
   soil_texture_id?: string;
   area_ha?: string;
   baseline_tree_count?: string;
+  planned_tree_count?: string;
   latitude?: string;
   longitude?: string;
   slope?: string;

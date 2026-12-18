@@ -55,6 +55,8 @@ export default function FarmEditForm({
     area_ha: String(farm.area_ha),
     baseline_tree_count:
       farm.baseline_tree_count == null ? "" : String(farm.baseline_tree_count),
+    planned_tree_count:
+      farm.planned_tree_count == null ? "" : String(farm.planned_tree_count),
     latitude: String(farm.latitude),
     longitude: String(farm.longitude),
     coastal: farm.coastal,
@@ -151,6 +153,11 @@ export default function FarmEditForm({
       }
     }
 
+    // Send planned trees only when the value changed. An empty field clears it.
+    const plannedValue = form.planned_tree_count?.trim() ?? "";
+    const plannedCount = plannedValue === "" ? null : Number(plannedValue);
+    const plannedChanged = plannedCount !== (farm.planned_tree_count ?? null);
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -174,6 +181,7 @@ export default function FarmEditForm({
           bank_stabilising: form.bank_stabilising,
           slope: parseFloat(form.slope),
           agroforestry_type_ids: form.agroforestry_type_ids,
+          ...(plannedChanged ? { planned_tree_count: plannedCount } : {}),
         },
         baselineTreeCount
       );

@@ -309,6 +309,35 @@ export default function FarmFormFields({
           )}
         </div>
       )}
+
+      {/* Planned trees this season */}
+      {form.planned_tree_count !== undefined && (
+        <div className="register-farm-field register-farm-field-full">
+          <label className="register-farm-label" htmlFor="planned_tree_count">
+            Planned Trees This Season (optional)
+          </label>
+          <input
+            id="planned_tree_count"
+            name="planned_tree_count"
+            type="text"
+            inputMode="numeric"
+            placeholder="Not recorded"
+            className={`register-farm-input ${errors.planned_tree_count ? "register-farm-input-error" : ""}`}
+            value={form.planned_tree_count}
+            onChange={onChange}
+            disabled={isSubmitting}
+          />
+          <small>
+            Leave blank if not recorded. The species mix then uses the space
+            available on the farm.
+          </small>
+          {errors.planned_tree_count && (
+            <span className="register-farm-error">
+              {errors.planned_tree_count}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

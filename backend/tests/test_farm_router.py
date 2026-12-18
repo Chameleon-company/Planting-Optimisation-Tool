@@ -1161,3 +1161,158 @@ async def test_supervisor_general_farm_update_does_not_change_baseline_tree_coun
 ):
     farm = await _add_farm(async_session, test_supervisor_user, baseline_tree_count=40)
     await _assert_general_update_keeps_count(async_client, farm, supervisor_auth_headers)
+
+
+# Planned trees this season (#676)
+# --------------------------------
+
+
+async def _add_farm_with_plan(async_session: AsyncSession, owner: User, planned_tree_count: int | None) -> Farm:
+    farm = await _add_farm(async_session, owner)
+    farm.planned_tree_count = planned_tree_count
+    await async_session.commit()
+    await async_session.refresh(farm)
+    return farm
+
+
+async def test_new_farm_planned_tree_count_is_not_recorded(
+    async_client: AsyncClient,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    response = await async_client.post("/farms", json=VALID_FARM_PAYLOAD, headers=admin_auth_headers)
+
+    assert response.status_code == 201
+    assert response.json()["planned_tree_count"] is None
+
+
+async def test_farm_create_ignores_planned_tree_count(
+    async_client: AsyncClient,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    """New farms start as not recorded; the plan is set by editing the farm."""
+    response = await async_client.post(
+        "/farms",
+        json={**VALID_FARM_PAYLOAD, "planned_tree_count": 500},
+        headers=admin_auth_headers,
+    )
+
+    assert response.status_code == 201
+    assert response.json()["planned_tree_count"] is None
+
+
+@pytest.mark.parametrize("value", [0, 1000, 2_147_483_647])
+async def test_admin_can_set_planned_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+    value,
+):
+    farm = await _add_farm_with_plan(async_session, test_admin_user, None)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": value}, headers=admin_auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["planned_tree_count"] == value
+    await async_session.refresh(farm)
+    assert farm.planned_tree_count == value
+
+
+async def test_supervisor_can_set_planned_tree_count_on_own_farm(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_supervisor_user: User,
+    supervisor_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm_with_plan(async_session, test_supervisor_user, None)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": 800}, headers=supervisor_auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["planned_tree_count"] == 800
+
+
+async def test_supervisor_cannot_set_planned_tree_count_on_other_farm(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    supervisor_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm_with_plan(async_session, test_admin_user, 300)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": 800}, headers=supervisor_auth_headers)
+
+    assert response.status_code == 403
+    await async_session.refresh(farm)
+    assert farm.planned_tree_count == 300
+
+
+async def test_officer_cannot_set_planned_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_officer_user: User,
+    officer_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm_with_plan(async_session, test_officer_user, 300)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": 800}, headers=officer_auth_headers)
+
+    assert response.status_code == 403
+    await async_session.refresh(farm)
+    assert farm.planned_tree_count == 300
+
+
+async def test_null_clears_planned_tree_count(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm_with_plan(async_session, test_admin_user, 300)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": None}, headers=admin_auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["planned_tree_count"] is None
+    await async_session.refresh(farm)
+    assert farm.planned_tree_count is None
+
+
+async def test_farm_update_without_planned_tree_count_keeps_it(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+):
+    farm = await _add_farm_with_plan(async_session, test_admin_user, 300)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"area_ha": 9.0}, headers=admin_auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["planned_tree_count"] == 300
+
+
+@pytest.mark.parametrize("invalid_value", [-1, 12.5, "12", "abc", True, 2_147_483_648])
+async def test_planned_tree_count_rejects_invalid_values(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+    setup_soil_texture,
+    invalid_value,
+):
+    farm = await _add_farm_with_plan(async_session, test_admin_user, 300)
+
+    response = await async_client.put(f"/farms/{farm.id}", json={"planned_tree_count": invalid_value}, headers=admin_auth_headers)
+
+    assert response.status_code == 422
+    await async_session.refresh(farm)
+    assert farm.planned_tree_count == 300
