@@ -21,17 +21,15 @@ DATA_SUFFIXES = frozenset(TABLE_SUFFIXES | GIS_SUFFIXES | SCIENCE_SUFFIXES | DAT
 
 LOGO_SUFFIXES = frozenset({".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".webp"})
 
-# Whole words in a file name (split on "_", "-", "." etc.) that suggest confidential data.
-SENSITIVE_NAME_PARTS = frozenset({"farm", "farmer", "treeo2", "species", "shade", "soil", "waterway", "waterways", "dem", "logo", "crop"})
-
 # Folders where local data is kept. Anything new or changed here is blocked.
 DATA_DIRECTORIES = (
     "backend/src/scripts/data/",
     "datascience/data/",
     "gis/sapling_estimation/data/",
 )
-# Text formats that real data could be saved as.
-SENSITIVE_TEXT_SUFFIXES = frozenset({".json", ".jsonl", ".txt"})
+# The one place data files may be added: made-up (synthetic) data, reviewed by the code owners.
+# Files here are still checked for copies of tracked data.
+SYNTHETIC_DATA_DIRECTORY = "synthetic_data/"
 
 # Copy detection: tracked data in these formats is read row by row (also inside .gz),
 # so reformatted copies and rows pasted into other files can be recognised.
@@ -68,14 +66,25 @@ def is_logo_file(path: str) -> bool:
 
 
 def is_sensitive_path(path: str) -> bool:
-    lower_path = path.lower()
-    if lower_path.startswith(DATA_DIRECTORIES):
-        return True
-    name = Path(lower_path)
-    if name.suffix not in SENSITIVE_TEXT_SUFFIXES:
-        return False
-    filename_parts = set(re.split(r"[^a-z0-9]+", name.stem))
-    return bool(filename_parts.intersection(SENSITIVE_NAME_PARTS))
+    return path.lower().startswith(DATA_DIRECTORIES)
+
+
+def is_synthetic(path: str) -> bool:
+    return path.lower().startswith(SYNTHETIC_DATA_DIRECTORY)
+
+
+def is_protected(path: str) -> bool:
+    """Tracked files that must not be copied elsewhere. Synthetic data is not protected."""
+    return not is_synthetic(path) and (is_data_file(path) or is_logo_file(path) or is_sensitive_path(path))
+
+
+def decompress_if_gzip(path: str, content: bytes) -> bytes | None:
+    if not path.lower().endswith(".gz"):
+        return content
+    try:
+        return gzip.decompress(content)
+    except OSError:
+        return None
 
 
 def notebook_issue(content: bytes) -> str | None:
@@ -140,7 +149,7 @@ def check_notebooks(revision: str | None, paths: list[str] | None = None) -> lis
 def data_blob_ids(revision: str) -> set[str]:
     object_ids = set()
     for path in tracked_paths(revision):
-        if is_data_file(path) or is_logo_file(path) or is_sensitive_path(path):
+        if is_protected(path):
             object_ids.add(blob_id(revision, path))
     return object_ids
 
@@ -202,17 +211,12 @@ class TrackedDataRows:
             self._sources = []
             for path in tracked_paths(self.revision):
                 lower_path = path.lower()
-                if not (is_data_file(path) or is_sensitive_path(path)):
+                if is_synthetic(path) or not (is_data_file(path) or is_sensitive_path(path)):
                     continue
                 if Path(lower_path.removesuffix(".gz")).suffix not in ROW_SOURCE_SUFFIXES:
                     continue
-                content = git("show", f"{self.revision}:{path}")
-                if lower_path.endswith(".gz"):
-                    try:
-                        content = gzip.decompress(content)
-                    except OSError:
-                        continue
-                if b"\0" not in content[:8192]:
+                content = decompress_if_gzip(path, git("show", f"{self.revision}:{path}"))
+                if content is not None and b"\0" not in content[:8192]:
                     self._sources.append((path, content.decode("utf-8", errors="replace")))
         return self._sources
 
@@ -254,11 +258,12 @@ def check_data_changes(base: str | None, head: str | None, confidential_blob_ids
     texts = {}
 
     for path in paths:
-        if is_data_file(path) or is_logo_file(path) or is_sensitive_path(path):
+        blocked_data_file = is_data_file(path) and not is_synthetic(path)
+        if blocked_data_file or is_logo_file(path) or is_sensitive_path(path):
             errors.append(
-                f"{path}: data files cannot be added or modified. Real farm/farmer data, "
-                "species/reference data, and unconfirmed GIS data must stay out of new "
-                "repository changes; do not modify or copy existing tracked data."
+                f"{path}: data files cannot be added or modified here. Keep real farm and farmer data out of "
+                f"the repository; made-up (synthetic) data goes in {SYNTHETIC_DATA_DIRECTORY} and needs a code "
+                "owner's review. Do not modify or copy existing tracked data."
             )
             continue
 
@@ -269,7 +274,8 @@ def check_data_changes(base: str | None, head: str | None, confidential_blob_ids
                 errors.append(f"{path}: this file exactly matches a tracked data asset; copying confidential or unconfirmed data to another path is not allowed.")
                 continue
 
-        text = readable_text(path, git("show", spec))
+        content = decompress_if_gzip(path, git("show", spec))
+        text = readable_text(path, content) if content is not None else None
         if text:
             texts[path] = text
 

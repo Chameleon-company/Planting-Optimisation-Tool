@@ -22,7 +22,7 @@ class ConfidentialDataCheckTests(unittest.TestCase):
         self.run_git("init", "-q")
         self.run_git("config", "user.name", "Test")
         self.run_git("config", "user.email", "test@example.com")
-        data_file = self.repo / "backend/src/scripts/data/farm_master.csv"
+        data_file = self.repo / "backend/src/scripts/data/records.csv"
         data_file.parent.mkdir(parents=True)
         data_file.write_text("confidential farm contents\n", encoding="utf-8")
         notebook = self.repo / "datascience/notebooks/example.ipynb"
@@ -67,9 +67,9 @@ class ConfidentialDataCheckTests(unittest.TestCase):
         self.assertIn("cannot be added or modified", result.stderr)
 
     def test_existing_data_file_modification_is_blocked(self):
-        data_file = self.repo / "backend/src/scripts/data/farm_master.csv"
+        data_file = self.repo / "backend/src/scripts/data/records.csv"
         data_file.write_text("changed farm contents\n", encoding="utf-8")
-        self.run_git("add", "backend/src/scripts/data/farm_master.csv")
+        self.run_git("add", "backend/src/scripts/data/records.csv")
 
         result = self.run_check()
 
@@ -124,7 +124,7 @@ class ConfidentialDataCheckTests(unittest.TestCase):
 
     def test_ci_allows_removing_existing_data(self):
         base = self.run_git("rev-parse", "HEAD").stdout.decode().strip()
-        self.run_git("rm", "-q", "backend/src/scripts/data/farm_master.csv")
+        self.run_git("rm", "-q", "backend/src/scripts/data/records.csv")
         self.run_git("commit", "-qm", "remove legacy data")
 
         result = self.run_ci_check(base)
@@ -251,6 +251,100 @@ class ConfidentialDataCheckTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_synthetic_data_file_is_allowed(self):
+        synthetic = self.repo / "synthetic_data/farms_2026-12-20.csv"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_text("external_id,ph,rainfall_mm\n9001,5.5,1234\n9002,7.1,2345\n", encoding="utf-8")
+        self.run_git("add", "synthetic_data/farms_2026-12-20.csv")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_exact_copy_into_synthetic_folder_is_blocked(self):
+        synthetic = self.repo / "synthetic_data/records.csv"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_text("confidential farm contents\n", encoding="utf-8")
+        self.run_git("add", "synthetic_data/records.csv")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("exactly matches a tracked data asset", result.stderr)
+
+    def test_real_rows_in_synthetic_folder_are_blocked(self):
+        self.commit_sample_rows()
+        synthetic = self.repo / "synthetic_data/farms.csv"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_text("external_id,ph\n9001,5.5\n2, 6.4, 1960, 481, 126.68015, -8.56758\n", encoding="utf-8")
+        self.run_git("add", "synthetic_data/farms.csv")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("synthetic_data/farms.csv: contains 1 row(s) copied", result.stderr)
+
+    def test_real_rows_in_compressed_synthetic_file_are_blocked(self):
+        self.commit_sample_rows()
+        synthetic = self.repo / "synthetic_data/farms.csv.gz"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_bytes(gzip.compress(SAMPLE_ROWS.replace(",", ";").encode()))
+        self.run_git("add", "synthetic_data/farms.csv.gz")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("synthetic_data/farms.csv.gz: this file is a reformatted copy", result.stderr)
+
+    def test_synthetic_rows_can_be_reused_elsewhere(self):
+        synthetic = self.repo / "synthetic_data/farms.csv"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_text("external_id,ph,rainfall_mm\n9001,5.5,1234,126.5,-8.5\n", encoding="utf-8")
+        self.run_git("add", "synthetic_data/farms.csv")
+        self.run_git("commit", "-qm", "synthetic data")
+        sample = self.repo / "backend/tests/sample.py"
+        sample.parent.mkdir(parents=True)
+        sample.write_text('ROW = "9001,5.5,1234,126.5,-8.5"\n', encoding="utf-8")
+        self.run_git("add", "backend/tests/sample.py")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_logo_in_synthetic_folder_is_blocked(self):
+        logo = self.repo / "synthetic_data/logo.png"
+        logo.parent.mkdir(parents=True)
+        logo.write_bytes(b"\x89PNG")
+        self.run_git("add", "synthetic_data/logo.png")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot be added or modified", result.stderr)
+
+    def test_file_name_alone_does_not_block(self):
+        notes = self.repo / "docs/farm_species_soil_notes.txt"
+        notes.parent.mkdir(parents=True)
+        notes.write_text("Notes on how farm, species and soil scores are combined.\n", encoding="utf-8")
+        self.run_git("add", "docs/farm_species_soil_notes.txt")
+
+        result = self.run_check()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ci_allows_replacing_real_data_with_synthetic_data(self):
+        base = self.run_git("rev-parse", "HEAD").stdout.decode().strip()
+        self.run_git("rm", "-q", "backend/src/scripts/data/records.csv")
+        synthetic = self.repo / "synthetic_data/records_2026-12-20.csv"
+        synthetic.parent.mkdir(parents=True)
+        synthetic.write_text("external_id,ph,rainfall_mm\n9001,5.5,1234\n", encoding="utf-8")
+        self.run_git("add", "synthetic_data/records_2026-12-20.csv")
+        self.run_git("commit", "-qm", "replace real data with synthetic data")
+
+        result = self.run_ci_check(base)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_saved_notebook_output_is_blocked(self):
         notebook = self.repo / "datascience/notebooks/example.ipynb"
         notebook.write_text(
@@ -333,7 +427,7 @@ class ConfidentialDataCheckTests(unittest.TestCase):
         self.assertIn("farm.csv", result.stderr)
 
     def test_deleting_data_file_is_allowed(self):
-        self.run_git("rm", "-q", "backend/src/scripts/data/farm_master.csv")
+        self.run_git("rm", "-q", "backend/src/scripts/data/records.csv")
 
         result = self.run_check()
 
