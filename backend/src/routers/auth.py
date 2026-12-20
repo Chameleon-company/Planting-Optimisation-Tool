@@ -29,6 +29,7 @@ from src.services import farm as farm_service
 from src.services.authentication import (
     create_auth_token,
     get_valid_token,
+    invalidate_access_tokens,
     invalidate_user_tokens,
     mark_token_used,
 )
@@ -108,6 +109,40 @@ async def resend_verification_email(
     await db.commit()
 
     return generic_email_response()
+
+
+@router.post("/logout")
+async def logout(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
+):
+    """Log out the current user by invalidating all their access tokens.
+
+    After logout, the user's old token will no longer work. A new login
+    will generate a fresh token.
+
+    Args:
+        current_user: Authenticated user (injected from JWT token)
+        db: Database session
+
+    Returns:
+        Message confirming logout
+
+    Requires:
+        Valid JWT token in Authorization header
+
+    Example:
+        POST /auth/logout
+        Authorization: Bearer eyJhbGc...
+
+        Response:
+        {
+            "message": "Logged out successfully"
+        }
+    """
+    await invalidate_access_tokens(db, current_user.id)
+    await db.commit()
+    return {"message": "Logged out successfully"}
 
 
 @router.post("/token", response_model=Token)
@@ -222,7 +257,7 @@ async def login_for_access_token(
             detail="Your account has been deactivated.",
         )
 
-    access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
+    access_token = create_access_token(data={"sub": str(user.id), "role": user.role}, token_version=user.token_version)
 
     await authentication_service.log_audit_event(
         db=db,
@@ -230,7 +265,6 @@ async def login_for_access_token(
         event_type="login",
         details="outcome=success",
     )
-
     return {"access_token": access_token, "token_type": "bearer"}
 
 
@@ -496,6 +530,9 @@ async def reset_password(
         )
 
     user.hashed_password = get_password_hash(payload.new_password)
+
+    # Invalidate all existing access tokens after password change (security-sensitive event)
+    await invalidate_access_tokens(db, user.id)
 
     await mark_token_used(db, token_obj)
     await db.commit()
