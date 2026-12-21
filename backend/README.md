@@ -505,7 +505,7 @@ run `just [target]` in `/backend` to execute.
 | **`setup`** | Restarts the DB container and applies any pending migrations. Data volumes are preserved. | 1. `docker compose down` (via `stop`)<br> 2. `docker compose up -d db` (via `start`)<br> 3. `sleep 5` <br> 4. `uv run alembic upgrade head` (via `migrate`) |
 | **`revision`** | **GENERATES** a new Alembic migration script based on changes detected in your Python models. Called as `just revision "message"`. After running, you must **review the script** before running `just migrate`. | `uv run alembic revision --autogenerate -m "message"` |
 | **`migrate`** | Applies any pending Alembic migration scripts to upgrade the database schema to the latest version. This is the final step after creating and reviewing a script. | `uv run dotenv run alembic upgrade head` |
-| **`populate [port]`** | Wipes the DB, migrates, and ingests all CSV data. Outputs state of database setup statistics to terminal. Accepts an optional port (default: 8080, or `API_PORT` from `.env`). Will warn and exit if the port is in use by a non-API process. | Runs `setup_import_db.py` |
+| **`populate [port]`** | Wipes the DB, migrates, and ingests all CSV data. Farms and boundaries are made-up and come from [`synthetic_data/`](../synthetic_data/README.md). Outputs state of database setup statistics to terminal. Accepts an optional port (default: 8080, or `API_PORT` from `.env`). Will warn and exit if the port is in use by a non-API process. | Runs `setup_import_db.py` |
 | **`test`** | Executes the full test suite using Pytest on the contents of the `tests/` directory. | `uv run dotenv run pytest tests/` |
 | **`schema`** | Generates a markdown formatted schema diagram and writes it to **`SCHEMA.md`**. | `uv run dotenv run python -m src.generate_schema > SCHEMA.md` |
 | **`erd`** | Generates a mermaid Entity-Relationship Diagram of the database and outputs to **`ERD.md`**. | `uv run dotenv run python -m src.generate_erd` |
@@ -526,7 +526,7 @@ run `just [target]` in `/backend` to execute.
 ### Initial ingestion and setup
 ```bash
 backend $ just setup        # setup the database
-backend $ just populate     # run ingestion scripts and populate the database
+backend $ just populate     # run ingestion scripts and populate the database with synthetic farms
 backend $ just test         # replicate live database to testing database
 backend $ just run-api      # run the FastAPI server
 ```
