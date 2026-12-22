@@ -1,3 +1,19 @@
+# Block farm data and notebook outputs on every commit (see CONTRIBUTING.md).
+PYTHON=""
+for candidate in python3 python; do
+    # Skip placeholders (such as the Windows Store "python3") that don't actually run Python.
+    if "$candidate" -c "import sys" >/dev/null 2>&1; then
+        PYTHON="$candidate"
+        break
+    fi
+done
+if [ -n "$PYTHON" ]; then
+    "$PYTHON" scripts/check_confidential_data.py --staged || exit 1
+else
+    echo "Python is required to run the data safety check; install Python before committing." >&2
+    exit 1
+fi
+
 if git diff --cached --name-only | grep -qE '^(backend|datascience|gis)/'; then
     if command -v pre-commit >/dev/null 2>&1; then
         pre-commit run
