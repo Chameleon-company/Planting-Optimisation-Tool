@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notify } from "@/utils/notification";
 
 import ExclusionRulesPage from "@/pages/admin/settings/ExclusionRulesPage";
 import {
@@ -28,6 +29,14 @@ vi.mock("../utils/exclusionRulesApi", () => ({
 
 vi.mock("../utils/speciesApi", () => ({
   getSpeciesDropdown: vi.fn(),
+}));
+
+vi.mock("@/utils/notification", () => ({
+  notify: {
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const authState = vi.hoisted(() => {
@@ -514,9 +523,7 @@ describe("ExclusionRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Species does not exist."
-      );
+      expect(notify.error).toHaveBeenCalledWith("Species does not exist.");
     });
   });
 
@@ -560,7 +567,7 @@ describe("ExclusionRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Unable to delete rule")).toBeInTheDocument();
+      expect(notify.error).toHaveBeenCalledWith("Unable to delete rule");
     });
 
     expect(screen.getByText("rainfall_mm")).toBeInTheDocument();
@@ -647,7 +654,7 @@ describe("ExclusionRulesPage", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Exclusion rule created successfully."
       );
     });
@@ -683,7 +690,7 @@ describe("ExclusionRulesPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Exclusion rule updated successfully."
       );
     });
@@ -722,7 +729,7 @@ describe("ExclusionRulesPage", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Exclusion rule deleted successfully."
       );
     });
@@ -762,7 +769,7 @@ describe("ExclusionRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /add rule/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Unable to save exclusion rule"
       );
     });
@@ -804,7 +811,7 @@ describe("ExclusionRulesPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("dismisses a success toast from the rules page", async () => {
+  it("shows a success notification when creating a rule", async () => {
     const user = userEvent.setup();
 
     vi.mocked(createExclusionRule).mockResolvedValue(mockRule);
@@ -833,19 +840,9 @@ describe("ExclusionRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /add rule/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(notify.success).toHaveBeenCalledWith(
         "Exclusion rule created successfully."
       );
-    });
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /dismiss notification/i,
-      })
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
 
@@ -877,7 +874,7 @@ describe("ExclusionRulesPage", () => {
 
     await user.click(screen.getByRole("button", { name: /add rule/i }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(notify.error).toHaveBeenCalledWith(
       "You must be logged in as admin to save exclusion rules."
     );
     expect(createExclusionRule).not.toHaveBeenCalled();
@@ -912,7 +909,7 @@ describe("ExclusionRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /add rule/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Failed to save exclusion rule."
       );
     });
@@ -935,7 +932,7 @@ describe("ExclusionRulesPage", () => {
 
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(notify.error).toHaveBeenCalledWith(
       "You must be logged in as admin to delete exclusion rules."
     );
     expect(deleteExclusionRule).not.toHaveBeenCalled();
@@ -958,7 +955,7 @@ describe("ExclusionRulesPage", () => {
     await user.click(screen.getByRole("button", { name: /delete/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
+      expect(notify.error).toHaveBeenCalledWith(
         "Failed to delete exclusion rule."
       );
     });
