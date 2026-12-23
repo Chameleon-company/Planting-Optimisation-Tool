@@ -10,7 +10,6 @@ import ExcludedTable from "@/components/recommendations/excludedTable";
 import RecommendationDownload from "@/components/recommendations/recommendationDownload";
 import RecommendationSkeleton from "@/components/recommendations/recommendationSkeleton";
 import SpeciesPlantingPlan from "@/components/recommendations/speciesPlantingPlan";
-import { mockSpeciesMix } from "@/components/recommendations/speciesMixMock";
 import RecommendationTabs, {
   type RecommendationView,
 } from "@/components/recommendations/recommendationTabs";
@@ -34,7 +33,7 @@ export default function RecommendationPage() {
     data: speciesMixData,
     isLoading: isSpeciesMixLoading,
     error: speciesMixError,
-  } = useSpeciesMix("");
+  } = useSpeciesMix(farmId);
 
   useEffect(() => {
     if (error) {
@@ -66,30 +65,27 @@ export default function RecommendationPage() {
         )}
       </div>
 
-      {import.meta.env.DEV && hasSearched && !isLoading && (
+      {hasSearched && !isLoading && (
         <div className="rec-planting-plan-wrapper">
           <RecommendationTabs activeTab={activeTab} onSelect={setActiveTab} />
         </div>
       )}
 
-      {import.meta.env.DEV &&
-        hasSearched &&
-        !isLoading &&
-        activeTab === "planting-plan" && (
-          <div className="rec-planting-plan-wrapper">
-            {isSpeciesMixLoading ? (
-              <RecommendationSkeleton />
-            ) : speciesMixError ? (
-              <div className="rec-error-message">
-                <p>
-                  <strong>Error:</strong> {speciesMixError}
-                </p>
-              </div>
-            ) : (
-              <SpeciesPlantingPlan data={speciesMixData ?? mockSpeciesMix} />
-            )}
-          </div>
-        )}
+      {hasSearched && !isLoading && activeTab === "planting-plan" && (
+        <div className="rec-planting-plan-wrapper">
+          {isSpeciesMixLoading ? (
+            <RecommendationSkeleton />
+          ) : speciesMixError ? (
+            <div className="rec-error-message">
+              <p>
+                <strong>Error:</strong> {speciesMixError}
+              </p>
+            </div>
+          ) : speciesMixData ? (
+            <SpeciesPlantingPlan data={speciesMixData} />
+          ) : null}
+        </div>
+      )}
 
       {/* Localized Error Message */}
       {error && (
@@ -102,25 +98,23 @@ export default function RecommendationPage() {
 
       {isLoading && <RecommendationSkeleton />}
 
-      {hasSearched &&
-        !isLoading &&
-        (!import.meta.env.DEV || activeTab === "species-recommendations") && (
-          <div className="rec-results-layout">
-            <RecommendationTable
-              title="Top Fit Species"
-              data={topFits}
-              emptyMessage="No highly suitable species found."
-              type="top"
-            />
-            <RecommendationTable
-              title="Cautionary Species"
-              data={cautionaryFits}
-              emptyMessage="No species with moderate suitability found."
-              type="caut"
-            />
-            <ExcludedTable data={excludes} />
-          </div>
-        )}
+      {hasSearched && !isLoading && activeTab === "species-recommendations" && (
+        <div className="rec-results-layout">
+          <RecommendationTable
+            title="Top Fit Species"
+            data={topFits}
+            emptyMessage="No highly suitable species found."
+            type="top"
+          />
+          <RecommendationTable
+            title="Cautionary Species"
+            data={cautionaryFits}
+            emptyMessage="No species with moderate suitability found."
+            type="caut"
+          />
+          <ExcludedTable data={excludes} />
+        </div>
+      )}
     </div>
   );
 }

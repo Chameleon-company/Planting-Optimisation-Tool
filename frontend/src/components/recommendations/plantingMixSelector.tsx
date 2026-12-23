@@ -38,10 +38,7 @@ export default function PlantingMixSelector({
                 {isSelected ? <CheckCircle2 size={20} /> : <Circle size={20} />}
               </div>
 
-              <small>
-                {mix.species.length}{" "}
-                {mix.species.length === 1 ? "species" : "species"}
-              </small>
+              <small>{mix.species.length} species</small>
             </button>
           );
         })}

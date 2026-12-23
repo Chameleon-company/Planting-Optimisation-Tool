@@ -4,12 +4,13 @@ import { apiFetchUrl } from "../utils/apiFetch";
 export interface MixSpecies {
   species_id: number;
   species_name: string;
+  species_common_name?: string;
   score: number;
   trees: number;
 }
 
 export interface SpeciesMix {
-  mix: string;
+  mix: "balanced" | "more_species" | "best_match";
   label: string;
   total: number;
   species: MixSpecies[];
@@ -53,6 +54,7 @@ export interface SpeciesMixNoMix {
   suitable_species?: {
     species_id: number;
     species_name: string;
+    species_common_name?: string | null;
     score: number;
   }[];
   mixes: [];
