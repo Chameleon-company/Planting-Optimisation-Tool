@@ -436,11 +436,13 @@
 
 /* Row specifically for the download button to push it right */
 .rec-download-container {
+  align-self: flex-end;
   display: flex;
   justify-content: flex-end;
-  margin-top: 10px;
-  padding: 10px clamp(30px, 5vw, 200px) 0;
-  width: 100%;
+  margin-right: clamp(30px, 5vw, 200px);
+  margin-top: 20px;
+  position: relative;
+  width: fit-content;
 }
 
 /* Styling for the download button itself */
@@ -559,6 +561,64 @@
 /* Excluded Species on the second row */
 .rec-results-layout > :nth-child(3) {
   grid-column: 1 / -1;
+}
+
+/* Recommendation View Tabs */
+
+.rec-view-tabs {
+  background-color: #e7eee4;
+  border: 1px solid #dce4d9;
+  border-radius: 14px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 6px;
+  width: 100%;
+}
+
+.rec-view-tabs .rec-view-tab {
+  align-items: center;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #3b5845;
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  gap: 10px;
+  justify-content: center;
+  min-height: 52px;
+  min-width: 0;
+  padding: 14px 20px;
+  text-align: center;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.rec-view-tab svg {
+  flex-shrink: 0;
+}
+
+.rec-view-tabs .rec-view-tab:hover {
+  background-color: #dce4d9;
+}
+
+.rec-view-tabs .rec-view-tab.rec-view-tab-active {
+  background-color: #3b5845;
+  color: #fff;
+}
+
+.rec-view-tab-active svg {
+  color: #d9f46c;
+}
+
+.rec-view-tab:focus-visible {
+  outline: 2px solid #718675;
+  outline-offset: 2px;
 }
 
 /* Mobile and tablet */
@@ -735,4 +795,87 @@
   .rec-controls .rec-generate-btn {
     min-height: 44px;
   }
+}
+
+/* Recommendation Tabs - Tablet */
+
+@media (max-width: 768px) {
+  .rec-view-tabs .rec-view-tab {
+    font-size: 15px;
+    gap: 8px;
+    padding: 12px;
+  }
+}
+
+/* Recommendation Tabs - Mobile */
+
+@media (max-width: 480px) {
+  .rec-view-tabs {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .rec-view-tabs .rec-view-tab {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 6px;
+    min-height: 64px;
+    padding: 10px 6px;
+  }
+
+  .rec-view-tab svg {
+    height: 18px;
+    width: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-view-tabs .rec-view-tab {
+    transition: none;
+  }
+}
+
+/* Report download dropdown */
+.rec-download-menu {
+  background-color: #fff;
+  border: 1px solid #d8e2d5;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 100%;
+  z-index: 20;
+}
+
+.rec-download-menu button {
+  align-items: center;
+  background-color: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: #24352b;
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  gap: 10px;
+  padding: 12px 16px;
+  text-align: left;
+  width: 100%;
+}
+
+.rec-download-menu button:hover {
+  background-color: #e5ede2;
+  color: #3b5845;
+}
+
+.rec-download-menu button:focus-visible {
+  outline: 2px solid #3b5845;
+  outline-offset: 2px;
 }
