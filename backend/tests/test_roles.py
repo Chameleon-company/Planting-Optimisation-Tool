@@ -4,6 +4,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from src.models.approval_request import ApprovalRequest
 from src.models.audit_log import AuditLog
 from src.models.user import User
 from src.utils.security import get_password_hash
@@ -260,65 +261,84 @@ async def test_admin_can_update_user(
     test_officer_user: User,
     admin_auth_headers: dict,
 ):
-    """Test that admins CAN update users.
+    """Test that admins CAN update another user's name.
 
     Verifies that:
-    - ADMIN role can update user information
+    - ADMIN role can update user information that is not a credential or a role
     - Returns 200 OK with updated user data
-    - Changes are persisted
+    - The email and role are untouched
     """
+    original_email = test_officer_user.email
     response = await async_client.put(
         f"/users/{test_officer_user.id}",
-        json={
-            "email": "updated_officer@test.com",
-            "name": "Updated Officer Name",
-            "password": "NewPass123!",
-            "role": "officer",
-        },
+        json={"name": "Updated Officer Name"},
         headers=admin_auth_headers,
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["email"] == "updated_officer@test.com"
     assert data["name"] == "Updated Officer Name"
+    assert data["email"] == original_email
     assert data["role"] == "officer"
 
 
-async def test_admin_can_delete_user(
+async def test_admin_cannot_change_another_users_email_or_password(
+    async_client: AsyncClient,
+    test_admin_user: User,
+    test_officer_user: User,
+    admin_auth_headers: dict,
+):
+    """Email and password can only be changed on your own account."""
+    for body in ({"email": "someone_else@test.com"}, {"password": "NewPass123!"}):
+        response = await async_client.put(f"/users/{test_officer_user.id}", json=body, headers=admin_auth_headers)
+        assert response.status_code == 403
+        assert response.json()["detail"]["code"] == "own_credentials_only"
+
+
+async def test_admin_can_change_their_own_email_and_password(
+    async_client: AsyncClient,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    response = await async_client.put(
+        f"/users/{test_admin_user.id}",
+        json={"email": "updated_admin@test.com", "password": "NewPass123!"},
+        headers=admin_auth_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["email"] == "updated_admin@test.com"
+
+
+async def test_admin_delete_returns_use_deactivate(
     async_client: AsyncClient,
     test_admin_user: User,
     async_session: AsyncSession,
     admin_auth_headers: dict,
 ):
-    """Test that admins CAN delete users.
+    """Users are deactivated, not deleted.
 
     Verifies that:
-    - ADMIN role can delete users
-    - Returns 204 No Content
-    - User is actually removed from database
+    - DELETE returns 410 with the use_deactivate code, even for an admin
+    - The user is still in the database
     """
-    # Create a user to delete
     from src.utils.security import get_password_hash
 
-    user_to_delete = User(
-        name="User To Delete",
-        email="user_to_delete_test@test.com",
+    user_to_keep = User(
+        name="User To Keep",
+        email="user_to_keep_test@test.com",
         hashed_password=get_password_hash("password"),
         role="officer",
     )
-    async_session.add(user_to_delete)
+    async_session.add(user_to_keep)
     await async_session.flush()
-    await async_session.refresh(user_to_delete)
-    user_id = user_to_delete.id
+    await async_session.refresh(user_to_keep)
+    user_id = user_to_keep.id
 
-    # Delete the user
     response = await async_client.delete(f"/users/{user_id}", headers=admin_auth_headers)
-    assert response.status_code == 204
+    assert response.status_code == 410
+    assert response.json()["detail"]["code"] == "use_deactivate"
 
-    # Verify user is deleted
     result = await async_session.execute(select(User).where(User.id == user_id))
-    deleted_user = result.scalar_one_or_none()
-    assert deleted_user is None
+    assert result.scalar_one_or_none() is not None
 
 
 # ============================================================================
@@ -435,36 +455,53 @@ async def test_update_user_invalid_role(
     assert response.status_code == 422
 
 
-async def test_role_change_needing_second_admin_is_blocked(
+async def _add_admin(async_session: AsyncSession, email: str, *, is_approved: bool = True, is_verified: bool = True, is_active: bool = True) -> User:
+    admin = User(
+        name="Other Admin",
+        email=email,
+        hashed_password=get_password_hash("Password1!"),
+        role="admin",
+        is_verified=is_verified,
+        is_approved=is_approved,
+        is_active=is_active,
+    )
+    async_session.add(admin)
+    await async_session.flush()
+    return admin
+
+
+async def _only_active_admin(async_session: AsyncSession, keep: User) -> None:
+    """The test database may already hold other admins, so make `keep` the only active one."""
+    await async_session.execute(update(User).where(User.role == "admin", User.id != keep.id).values(is_active=False))
+    await async_session.flush()
+
+
+async def test_role_change_with_two_admins_creates_a_request(
     async_client: AsyncClient,
     async_session: AsyncSession,
     test_admin_user: User,
     test_officer_user: User,
     admin_auth_headers: dict,
 ):
-    # add a second active admin so the change needs approval
-    second_admin = User(
-        name="Second Admin",
-        email="second_admin_guard@test.com",
-        hashed_password=get_password_hash("Password1!"),
-        role="admin",
-        is_verified=True,
-        is_approved=True,
-        is_active=True,
-    )
-    async_session.add(second_admin)
-    await async_session.flush()
+    await _add_admin(async_session, "second_admin_guard@test.com")
 
     response = await async_client.put(
         f"/users/{test_officer_user.id}",
         json={"role": "supervisor"},
         headers=admin_auth_headers,
     )
-    assert response.status_code == 403
+    assert response.status_code == 202
+    body = response.json()
+    assert body["status"] == "pending"
+    assert body["action"] == "change_role"
+    assert body["target_role"] == "supervisor"
+    assert body["is_bypass"] is False
 
-    # role must not have changed
+    # the role has not changed yet, and a request is waiting
     await async_session.refresh(test_officer_user)
     assert test_officer_user.role == "officer"
+    result = await async_session.execute(select(ApprovalRequest).where(ApprovalRequest.target_user_id == test_officer_user.id))
+    assert result.scalar_one().status == "pending"
 
 
 async def test_last_admin_cannot_demote_themselves(
@@ -473,9 +510,7 @@ async def test_last_admin_cannot_demote_themselves(
     test_admin_user: User,
     admin_auth_headers: dict,
 ):
-    # make sure this admin is the only active one
-    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
-    await async_session.flush()
+    await _only_active_admin(async_session, test_admin_user)
 
     response = await async_client.put(
         f"/users/{test_admin_user.id}",
@@ -483,56 +518,69 @@ async def test_last_admin_cannot_demote_themselves(
         headers=admin_auth_headers,
     )
     assert response.status_code == 409
-    assert response.json()["detail"] == "last_admin"
+    assert response.json()["detail"]["code"] == "last_admin"
 
     await async_session.refresh(test_admin_user)
     assert test_admin_user.role == "admin"
 
 
-async def test_last_admin_cannot_be_deleted(
+async def test_last_admin_cannot_be_deactivated(
     async_client: AsyncClient,
     async_session: AsyncSession,
     test_admin_user: User,
     admin_auth_headers: dict,
 ):
-    # make sure this admin is the only active one
-    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
-    await async_session.flush()
+    await _only_active_admin(async_session, test_admin_user)
 
-    response = await async_client.delete(f"/users/{test_admin_user.id}", headers=admin_auth_headers)
+    response = await async_client.post(f"/users/{test_admin_user.id}/deactivate", headers=admin_auth_headers)
     assert response.status_code == 409
-    assert response.json()["detail"] == "last_admin"
+    assert response.json()["detail"]["code"] == "last_admin"
 
-    result = await async_session.execute(select(User).where(User.id == test_admin_user.id))
-    assert result.scalar_one_or_none() is not None
+    await async_session.refresh(test_admin_user)
+    assert test_admin_user.is_active is True
 
 
-async def test_deactivated_admin_does_not_count_when_deleting_last_admin(
+async def test_deactivated_admin_does_not_count_as_active(
     async_client: AsyncClient,
     async_session: AsyncSession,
     test_admin_user: User,
     admin_auth_headers: dict,
 ):
     # a second admin exists but is deactivated, so test_admin_user is still the last active admin
-    other_admin = User(
-        name="Inactive Admin",
-        email="inactive_admin_delete_test@test.com",
-        hashed_password=get_password_hash("password"),
-        role="admin",
-        is_verified=True,
-        is_approved=True,
-        is_active=False,
-    )
-    async_session.add(other_admin)
-    await async_session.flush()
+    await _add_admin(async_session, "inactive_admin_guard@test.com", is_active=False)
+    await _only_active_admin(async_session, test_admin_user)
 
-    # the test database may already hold other admins, so make this one the only active admin
-    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
-    await async_session.flush()
-
-    response = await async_client.delete(f"/users/{test_admin_user.id}", headers=admin_auth_headers)
+    response = await async_client.post(f"/users/{test_admin_user.id}/deactivate", headers=admin_auth_headers)
     assert response.status_code == 409
-    assert response.json()["detail"] == "last_admin"
+    assert response.json()["detail"]["code"] == "last_admin"
+
+
+async def test_unapproved_admin_does_not_count_as_active(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    await _add_admin(async_session, "unapproved_admin_guard@test.com", is_approved=False)
+    await _only_active_admin(async_session, test_admin_user)
+
+    response = await async_client.post(f"/users/{test_admin_user.id}/deactivate", headers=admin_auth_headers)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "last_admin"
+
+
+async def test_unverified_admin_does_not_count_as_active(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    admin_auth_headers: dict,
+):
+    await _add_admin(async_session, "unverified_admin_guard@test.com", is_verified=False)
+    await _only_active_admin(async_session, test_admin_user)
+
+    response = await async_client.post(f"/users/{test_admin_user.id}/deactivate", headers=admin_auth_headers)
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "last_admin"
 
 
 async def test_sole_admin_role_change_is_audit_logged_as_bypass(
@@ -543,8 +591,7 @@ async def test_sole_admin_role_change_is_audit_logged_as_bypass(
     admin_auth_headers: dict,
 ):
     # make this admin the only active one so the change is a bypass
-    await async_session.execute(update(User).where(User.role == "admin", User.id != test_admin_user.id).values(is_active=False))
-    await async_session.flush()
+    await _only_active_admin(async_session, test_admin_user)
 
     response = await async_client.put(
         f"/users/{test_officer_user.id}",
