@@ -294,3 +294,91 @@ def test_generate_docx_with_exclusions_lists_species_and_reasons():
     assert "Excluded Species" in text
     assert "Excluded Common" in text
     assert "below minimum" in text
+
+
+# --- Planting plan (#635) ---
+
+from src.schemas.species_mix import SpeciesMixResponse  # noqa: E402
+from src.services.species_mix import RankedSpecies, SpeciesMixSettings, plan_species_mix  # noqa: E402
+
+FARM_X_SPECIES = [RankedSpecies(i, f"Species {i}", f"Common {i}", s) for i, s in enumerate([0.97, 0.94, 0.93, 0.90, 0.88, 0.85, 0.82], start=1)]
+
+
+def _plan(capacity, species=FARM_X_SPECIES) -> SpeciesMixResponse:
+    return SpeciesMixResponse(**plan_species_mix(1, capacity, species, SpeciesMixSettings()))
+
+
+def _report_with_plan(plan) -> FarmReportContract:
+    return _build_report().model_copy(update={"species_mix": plan})
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+def test_report_shows_the_three_mixes_and_seedlings(generate, extract):
+    # Farm X from #633: 1,000 trees, 1,100 seedlings.
+    text = " ".join(extract(generate(_report_with_plan(_plan(1000)))).split())
+
+    assert "Planting Plan" in text
+    assert "The farm's additional capacity" in text
+    assert "1,100 (includes 10% spare)" in text
+    for label in ("Mix 1: Balanced", "Mix 2: More species", "Mix 3: Best match only"):
+        assert label in text
+    assert "These numbers assume block planting at 3 x 3 m spacing." in text
+
+
+def test_docx_mix_tables_match_the_plan():
+    plan = _plan(1000)
+    doc = Document(io.BytesIO(generate_docx(_report_with_plan(plan))))
+    mix_tables = [t for t in doc.tables if t.rows[0].cells[0].text == "Species" and t.rows[0].cells[2].text == "Trees"]
+
+    assert len(mix_tables) == 3
+    for table, mix in zip(mix_tables, plan.mixes):
+        rows = [[cell.text for cell in row.cells] for row in table.rows[1:]]
+        assert rows[:-1] == [[sp.species_name, sp.species_common_name, f"{sp.trees:,}"] for sp in mix.species]
+        assert rows[-1][0] == "Total" and rows[-1][2] == f"{mix.total:,}"
+    # Balanced mix for Farm X, as agreed in #633
+    assert [sp.trees for sp in plan.mixes[0].species] == [200, 150, 150, 150, 150, 100, 100]
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+@pytest.mark.parametrize(
+    "capacity, species, message",
+    [
+        (0, FARM_X_SPECIES, "This farm has no space for additional trees"),
+        (9, FARM_X_SPECIES, "This farm has space for fewer than 10 trees"),
+        (500, [], "No species are a Top fit for this farm"),
+        (None, FARM_X_SPECIES, "boundary or terrain data is missing"),
+    ],
+)
+def test_report_explains_when_there_is_no_mix(generate, extract, capacity, species, message):
+    text = " ".join(extract(generate(_report_with_plan(_plan(capacity, species)))).split())
+
+    assert "Planting Plan" in text
+    assert message in text
+    assert "Mix 1: Balanced" not in text
+    assert "Seedlings To Collect" not in text
+    assert "block planting" not in text
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+def test_plant_with_care_species_are_listed_separately(generate, extract):
+    plan = _plan(1000).model_copy(update={"plant_with_care": [{"species_id": 9, "species_name": "Swietenia macrophylla", "reason": "Invasive near rivers"}]})
+    plan = SpeciesMixResponse.model_validate(plan.model_dump())
+
+    text = " ".join(extract(generate(_report_with_plan(plan))).split())
+
+    assert "Plant With Care" in text
+    assert "Swietenia macrophylla: Invasive near rivers" in text
+
+
+def test_pdf_handles_the_no_vpa_message_dash():
+    plan = SpeciesMixResponse(status="no_mix", farm_id=1, reason="no_vpa_linked", message="No VPA linked – link this farm to a VPA to see the planting plan.", mixes=[], plant_with_care=[])
+
+    text = " ".join(_pdf_text(generate_pdf(_report_with_plan(plan))).split())
+
+    assert "No VPA linked - link this farm to a VPA to see the planting plan." in text
+
+
+@pytest.mark.parametrize("generate, extract", [(generate_pdf, _pdf_text), (generate_docx, _docx_text)])
+def test_report_without_a_plan_has_no_planting_plan_section(generate, extract):
+    # The all-farms report doesn't calculate plans.
+    assert "Planting Plan" not in extract(generate(_build_report()))

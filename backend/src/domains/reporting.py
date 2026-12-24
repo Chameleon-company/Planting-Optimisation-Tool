@@ -3,6 +3,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
+from src.schemas.species_mix import SpeciesMixResponse
+
 
 class SaplingReportSummary(BaseModel):
     """Sapling capacity numbers for a farm, using the product's default spacing and slope settings."""
@@ -58,6 +60,8 @@ class FarmReportContract(BaseModel):
     boundary: Optional[dict] = None
     sapling: Optional[SaplingReportSummary] = None
     planting_guidance: Optional[str] = None
+    # Single-farm reports only, like boundary and sapling (#635)
+    species_mix: Optional[SpeciesMixResponse] = None
 
     @classmethod
     def from_db_data(cls, farm_obj, recommendation_objs):

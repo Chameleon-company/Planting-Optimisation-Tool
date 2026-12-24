@@ -7,6 +7,7 @@ from docx.shared import Inches, RGBColor
 from fpdf import FPDF, XPos, YPos
 
 from src.domains.reporting import FarmReportContract, SaplingReportSummary
+from src.schemas.species_mix import SpeciesMixResponse
 
 LOGO_PATH_SVG = Path(__file__).parent.parent.parent.parent / "frontend" / "public" / "assets" / "images" / "logo2.svg"
 LOGO_PATH_PNG = Path(__file__).parent.parent.parent.parent / "frontend" / "public" / "assets" / "images" / "logo2.png"
@@ -69,6 +70,116 @@ def _sapling_summary_rows(sapling: SaplingReportSummary) -> list[tuple[str, str]
         ("Aligned Planting Positions", str(sapling.aligned_count) if sapling.aligned_count is not None else "N/A"),
         ("Additional Capacity", str(sapling.additional_sapling_count) if sapling.additional_sapling_count is not None else "N/A"),
     ]
+
+
+BLOCK_PLANTING_NOTE = "These numbers assume block planting at 3 x 3 m spacing."
+BASIS_TEXT = {
+    "additional_capacity": "The farm's additional capacity",
+    "planned_trees": "The farmer's planned trees",
+}
+
+
+def _plan_summary_rows(plan: SpeciesMixResponse) -> list[tuple[str, str]]:
+    return [
+        ("Based On", BASIS_TEXT.get(plan.basis, "")),
+        ("Trees To Plant", f"{plan.trees_to_split:,}"),
+        ("Seedlings To Collect", f"{plan.seedlings_to_collect:,} (includes {plan.spare_percent}% spare)"),
+    ]
+
+
+def _pdf_safe(text: str) -> str:
+    """The PDF's built-in font only covers Latin-1, so swap anything else (such as an en dash)."""
+    return text.replace("\u2013", "-").replace("\u2014", "-").encode("latin-1", "replace").decode("latin-1")
+
+
+def _add_planting_plan_docx(doc, plan: SpeciesMixResponse | None):
+    if plan is None:
+        return
+    doc.add_heading("Planting Plan", level=2)
+
+    if plan.status != "success":
+        doc.add_paragraph(plan.message or "No planting mix can be suggested for this farm.")
+    else:
+        table = doc.add_table(rows=0, cols=2)
+        table.style = "Table Grid"
+        for label, value in _plan_summary_rows(plan):
+            row_cells = table.add_row().cells
+            row_cells[0].text = label
+            row_cells[1].text = value
+
+        for mix in plan.mixes:
+            doc.add_heading(mix.label, level=3)
+            mix_table = doc.add_table(rows=1, cols=3)
+            mix_table.style = "Table Grid"
+            header_cells = mix_table.rows[0].cells
+            header_cells[0].text = "Species"
+            header_cells[1].text = "Common Name"
+            header_cells[2].text = "Trees"
+            for sp in mix.species:
+                row_cells = mix_table.add_row().cells
+                row_cells[0].text = sp.species_name
+                row_cells[1].text = sp.species_common_name or ""
+                row_cells[2].text = f"{sp.trees:,}"
+            total_cells = mix_table.add_row().cells
+            total_cells[0].text = "Total"
+            total_cells[2].text = f"{mix.total:,}"
+
+    if plan.plant_with_care:
+        doc.add_heading("Plant With Care", level=3)
+        for sp in plan.plant_with_care:
+            doc.add_paragraph(f"{sp.species_name}: {sp.reason}", style="List Bullet")
+
+    if plan.status == "success":
+        doc.add_paragraph(BLOCK_PLANTING_NOTE)
+    doc.add_paragraph("")
+
+
+def _add_planting_plan_pdf(pdf, plan: SpeciesMixResponse | None):
+    if plan is None:
+        return
+    pdf.set_font("Helvetica", style="B", size=13)
+    pdf.cell(0, 10, "Planting Plan", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    if plan.status != "success":
+        pdf.set_font("Helvetica", size=10)
+        pdf.multi_cell(0, 6, _pdf_safe(plan.message or "No planting mix can be suggested for this farm."), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    else:
+        for label, value in _plan_summary_rows(plan):
+            pdf.set_font("Helvetica", style="B", size=10)
+            pdf.cell(60, 8, label, border=1)
+            pdf.set_font("Helvetica", size=10)
+            pdf.cell(0, 8, _pdf_safe(value), border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+        for mix in plan.mixes:
+            pdf.ln(3)
+            pdf.set_font("Helvetica", style="B", size=11)
+            pdf.cell(0, 8, _pdf_safe(mix.label), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_font("Helvetica", style="B", size=10)
+            pdf.cell(75, 8, "Species", border=1)
+            pdf.cell(75, 8, "Common Name", border=1)
+            pdf.cell(0, 8, "Trees", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_font("Helvetica", size=10)
+            for sp in mix.species:
+                pdf.cell(75, 8, _pdf_safe(sp.species_name[:38]), border=1)  # Truncated to fit column width
+                pdf.cell(75, 8, _pdf_safe((sp.species_common_name or "")[:38]), border=1)
+                pdf.cell(0, 8, f"{sp.trees:,}", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.set_font("Helvetica", style="B", size=10)
+            pdf.cell(150, 8, "Total", border=1)
+            pdf.cell(0, 8, f"{mix.total:,}", border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    if plan.plant_with_care:
+        pdf.ln(3)
+        pdf.set_font("Helvetica", style="B", size=11)
+        pdf.cell(0, 8, "Plant With Care", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.set_font("Helvetica", size=10)
+        for sp in plan.plant_with_care:
+            pdf.multi_cell(0, 6, _pdf_safe(f"- {sp.species_name}: {sp.reason}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    if plan.status == "success":
+        pdf.ln(2)
+        pdf.set_font("Helvetica", style="I", size=9)
+        pdf.multi_cell(0, 5, BLOCK_PLANTING_NOTE, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.ln(5)
 
 
 def _add_boundary_map_docx(doc, map_image_bytes: bytes | None):
@@ -195,6 +306,7 @@ def generate_docx(report: FarmReportContract, map_image_bytes: bytes | None = No
     _add_boundary_map_docx(doc, map_image_bytes)
     _add_sapling_summary_docx(doc, report.sapling)
     _add_planting_guidance_docx(doc, report.planting_guidance)
+    _add_planting_plan_docx(doc, report.species_mix)
 
     doc.add_heading("Species Recommendations", level=2)
 
@@ -290,6 +402,7 @@ def generate_pdf(report: FarmReportContract, map_image_bytes: bytes | None = Non
     _add_boundary_map_pdf(pdf, map_image_bytes)
     _add_sapling_summary_pdf(pdf, report.sapling)
     _add_planting_guidance_pdf(pdf, report.planting_guidance)
+    _add_planting_plan_pdf(pdf, report.species_mix)
 
     pdf.set_font("Helvetica", style="B", size=13)
     pdf.cell(0, 10, "Species Recommendations", new_x=XPos.LMARGIN, new_y=YPos.NEXT)

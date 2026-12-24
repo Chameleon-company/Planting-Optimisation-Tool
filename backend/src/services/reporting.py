@@ -8,8 +8,10 @@ from src.domains.reporting import FarmReportContract, FarmReportMetadata, Recomm
 from src.models.farm import Farm
 from src.models.recommendations import Recommendation
 from src.models.user import User
+from src.schemas.species_mix import SpeciesMixResponse
 from src.services import farm as farm_service
 from src.services.sapling_estimation import SaplingEstimationService
+from src.services.species_mix import SpeciesMixSettings, plan_species_mix, top_fit_species
 
 # Intended to match DEFAULT_CALC_PARAMS in frontend/src/hooks/useCalculator.ts,
 # so report sapling numbers match what a user would see running the calculator
@@ -47,8 +49,9 @@ async def get_farm_report(db: AsyncSession, farm_id: int, user_id: int | None = 
     boundary = await farm_service.get_farm_boundary(db, farm.id)
     sapling = await _build_sapling_summary(db, farm.id) if boundary is not None else None
     planting_guidance = _build_planting_guidance(report.recommendations, sapling)
+    species_mix = await _build_species_mix(db, farm.id, sapling)
 
-    return report.model_copy(update={"boundary": boundary, "sapling": sapling, "planting_guidance": planting_guidance})
+    return report.model_copy(update={"boundary": boundary, "sapling": sapling, "planting_guidance": planting_guidance, "species_mix": species_mix})
 
 
 async def get_all_farms_report(db: AsyncSession, user_id: int | None = None) -> list[FarmReportContract]:
@@ -169,6 +172,16 @@ async def _build_sapling_summary(db: AsyncSession, farm_id: int) -> SaplingRepor
         baseline_tree_count=item.get("baseline_tree_count"),
         additional_sapling_count=item.get("additional_sapling_count"),
     )
+
+
+async def _build_species_mix(db: AsyncSession, farm_id: int, sapling: SaplingReportSummary | None) -> SpeciesMixResponse:
+    """The planting plan for the report (#635). Uses the capacity already worked
+    out for the report, and the same rule as the species mix API, so the report
+    and the app show the same numbers."""
+    settings = SpeciesMixSettings()
+    capacity = sapling.additional_sapling_count if sapling is not None else None
+    species = await top_fit_species(db, farm_id, settings.top_fit_threshold)
+    return SpeciesMixResponse(**plan_species_mix(farm_id, capacity, species, settings))
 
 
 def _build_planting_guidance(recommendations: list[RecommendationReportEntry], sapling: SaplingReportSummary | None) -> str | None:
