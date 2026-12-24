@@ -7,9 +7,11 @@ from src import cache
 from src.database import get_db_session
 from src.dependencies import get_user_id, limiter, require_farm_access, require_role
 from src.schemas.sapling_estimation import PlantingGridResponse, SaplingEstimationRequest, SaplingEstimationResponse
+from src.schemas.species_mix import SpeciesMixResponse
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
 from src.services import sapling_estimation as sapling_estimation_service
+from src.services import species_mix as species_mix_service
 
 router = APIRouter(prefix="/sapling_estimation", tags=["Sapling Calculator"])
 
@@ -120,3 +122,26 @@ async def get_planting_grid(
 
     await cache.set(grid_cache_key, json.dumps(grid))
     return grid
+
+
+@router.get("/{farm_id}/species-mix", response_model=SpeciesMixResponse)
+@limiter.limit("10/minute", key_func=get_user_id)
+async def get_species_mix(
+    request: Request,
+    farm_id: int,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserRead = Depends(require_role(Role.OFFICER)),
+    _: None = Depends(require_farm_access),
+):
+    """
+    Returns the farm's planting plan: its additional capacity split across its
+    Top fit species in three mixes, plus the seedlings to collect.
+
+    When no mix can be shown, status is "no_mix" with a reason and a message.
+    Read only: the farm's saved planting grid is never changed.
+
+    Requires OFFICER role or higher.
+    Admins and Supervisors can access any farm.
+    Officers can access only farms they own.
+    """
+    return await species_mix_service.get_species_mix(db, farm_id)
