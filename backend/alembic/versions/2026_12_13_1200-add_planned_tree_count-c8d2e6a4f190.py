@@ -1,7 +1,7 @@
 """add planned tree count
 
 Revision ID: c8d2e6a4f190
-Revises: b1c2d3e4f5g6
+Revises: 64f08cf2ae73
 Create Date: 2026-12-13 12:00:00.000000
 
 """
@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'c8d2e6a4f190'
-down_revision: Union[str, Sequence[str], None] = 'b1c2d3e4f5g6'
+down_revision: Union[str, Sequence[str], None] = '64f08cf2ae73'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

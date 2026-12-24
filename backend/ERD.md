@@ -2,9 +2,23 @@
 
 ```mermaid
 erDiagram
+  administrative_posts {
+    INTEGER id PK
+    INTEGER municipality_id FK
+    VARCHAR(160) name
+    VARCHAR(160) name_key
+  }
+
   agroforestry_types {
     INTEGER id PK
     VARCHAR(15) type_name UK
+  }
+
+  aldeias {
+    INTEGER id PK
+    INTEGER suco_id FK
+    VARCHAR(160) name
+    VARCHAR(160) name_key
   }
 
   approval_requests {
@@ -59,9 +73,17 @@ erDiagram
     INTEGER user_id PK,FK
   }
 
+  farmers {
+    INTEGER id PK
+    VARCHAR(64) treeo2_farmer_id UK
+  }
+
   farms {
     INTEGER id PK
+    INTEGER aldeia_id FK "nullable,indexed"
+    INTEGER farmer_id FK "nullable,indexed"
     INTEGER soil_texture_id FK
+    INTEGER vpa_id FK "nullable,indexed"
     FLOAT area_ha
     BOOLEAN bank_stabilising
     INTEGER baseline_tree_count "nullable"
@@ -76,6 +98,7 @@ erDiagram
     BOOLEAN nitrogen_fixing
     FLOAT ph
     BOOLEAN ph_imputed
+    VARCHAR(64) programme_farm_code UK "nullable"
     INTEGER rainfall_mm
     BOOLEAN rainfall_mm_imputed
     BOOLEAN riparian
@@ -104,6 +127,12 @@ erDiagram
     DATETIME created_at
     VARCHAR dataset_hash
     TEXT source "nullable"
+  }
+
+  municipalities {
+    INTEGER id PK
+    VARCHAR(160) name
+    VARCHAR(160) name_key UK
   }
 
   parameters {
@@ -196,6 +225,13 @@ erDiagram
     INTEGER species_id PK,FK
   }
 
+  sucos {
+    INTEGER id PK
+    INTEGER administrative_post_id FK
+    VARCHAR(160) name
+    VARCHAR(160) name_key
+  }
+
   users {
     INTEGER id PK
     VARCHAR(255) email UK "indexed"
@@ -206,6 +242,20 @@ erDiagram
     VARCHAR(255) name "indexed"
     VARCHAR(50) requested_role "nullable"
     VARCHAR(50) role "indexed"
+    INTEGER token_version
+  }
+
+  vpa_implementers {
+    INTEGER id PK
+    VARCHAR(160) name
+    VARCHAR(160) name_key UK
+  }
+
+  vpas {
+    INTEGER id PK
+    INTEGER implementer_id FK "indexed"
+    VARCHAR(64) gs_id UK
+    VARCHAR(160) name
   }
 
   waterways {
@@ -215,6 +265,8 @@ erDiagram
     VARCHAR waterway "nullable"
   }
 
+  municipalities ||--o{ administrative_posts : municipality_id
+  sucos ||--o{ aldeias : suco_id
   users ||--o{ approval_requests : target_user_id
   users ||--o{ approval_requests : requested_by_id
   users ||--o{ approval_requests : decided_by_id
@@ -226,6 +278,9 @@ erDiagram
   farms ||--o| farm_owners : farm_id
   users ||--o| farm_owners : user_id
   soil_textures ||--o{ farms : soil_texture_id
+  farmers |o--o{ farms : farmer_id
+  aldeias |o--o{ farms : aldeia_id
+  vpas |o--o{ farms : vpa_id
   global_weights_runs ||--o{ global_weights : run_id
   species ||--o{ parameters : species_id
   farms ||--o{ planting_estimates : farm_id
@@ -238,4 +293,6 @@ erDiagram
   species ||--o{ species_exclusion_rules : species_id
   species ||--o| species_soil_texture_association : species_id
   soil_textures ||--o| species_soil_texture_association : soil_texture_id
+  administrative_posts ||--o{ sucos : administrative_post_id
+  vpa_implementers ||--o{ vpas : implementer_id
 ```
