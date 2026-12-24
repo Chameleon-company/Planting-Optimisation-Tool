@@ -4,10 +4,10 @@ Made-up farms for local setup, tests and CI. Nothing here comes from real farm o
 
 | File | Contents |
 |---|---|
-| `farm_master.csv` | 300 farms: ID, name and environmental values |
-| `farm_boundaries_master.csv` | A boundary for each farm, except the two that test a missing boundary |
+| `farm_master_20261224.csv` | 300 farms: ID, name and environmental values |
+| `farm_boundaries_master_20261224.csv` | A boundary for each farm, except the two that test a missing boundary |
 
-`just populate` (in `backend/`) loads these files, and the data science app reads `farm_master.csv`.
+`just populate` (in `backend/`) loads these files, and the data science app reads the farm file.
 
 ## How it is made
 
@@ -17,7 +17,7 @@ Made-up farms for local setup, tests and CI. Nothing here comes from real farm o
 python3 scripts/generate_synthetic_farms.py
 ```
 
-A test checks that the files match the script. Changes in this folder need a review from a code owner (see `.github/CODEOWNERS`).
+The date in the file names is set in the script (`DATA_DATE`): when the data changes, update it there, in `backend/src/scripts/farm_data.py` and in `datascience/src/app/repository.py`. A test checks that the files match the script. Changes in this folder need a review from a code owner (see `.github/CODEOWNERS`).
 
 - Farms are placed at random inside broad areas of Timor-Leste, chosen only because they are on land.
 - IDs start at 900001.

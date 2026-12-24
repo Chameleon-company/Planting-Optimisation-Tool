@@ -42,9 +42,9 @@ def _next_credentials() -> dict:
     return creds
 
 
-# Farm IDs present after `just populate` (300 synthetic farms). IDs are not guaranteed sequential but
+# Farm IDs present after `just populate`. IDs are not guaranteed sequential but
 # random sampling across this range rarely misses; 404s are visible in Locust stats.
-_FARM_ID_RANGE = range(1, 301)
+_FARM_ID_RANGE = range(1, 3203)
 
 
 def _login(client, creds: dict) -> str | None:

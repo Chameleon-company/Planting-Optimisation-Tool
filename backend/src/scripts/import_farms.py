@@ -10,7 +10,7 @@ from sqlalchemy import select
 from src.database import AsyncSessionLocal, engine
 from src.dependencies import create_access_token
 from src.models.user import User
-from src.scripts.farm_data import farm_data_path
+from src.scripts.farm_data import FARM_FILE, farm_data_path
 
 # Configuration
 BASE_URL = f"http://127.0.0.1:{os.getenv('API_PORT', '8080')}"
@@ -36,7 +36,7 @@ async def ingest_farms():
         headers = {"Authorization": f"Bearer {token}"}
         semaphore = asyncio.Semaphore(50)
 
-        csv_path = farm_data_path("farm_master.csv")
+        csv_path = farm_data_path(FARM_FILE)
         print(f"Importing farms from {csv_path}")
         with open(csv_path, mode="r", encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))

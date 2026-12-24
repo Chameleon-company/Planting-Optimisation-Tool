@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import generate_synthetic_farms as generator  # noqa: E402
 
-FILES = ("farm_master.csv", "farm_boundaries_master.csv")
+FILES = (generator.FARM_FILE, generator.BOUNDARY_FILE)
 
 
 def read(path: Path) -> list[dict]:
@@ -22,6 +22,11 @@ class GenerateSyntheticFarmsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.farms, cls.boundaries = generator.generate()
+
+    def test_only_the_current_files_are_in_the_folder(self):
+        # An old dated copy left behind would be loaded by nothing, but would look current.
+        csv_files = {path.name for path in generator.OUTPUT_DIR.glob("*.csv")}
+        self.assertEqual(csv_files, set(FILES))
 
     def test_committed_files_match_the_script(self):
         with tempfile.TemporaryDirectory() as folder:

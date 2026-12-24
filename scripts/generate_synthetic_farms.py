@@ -4,7 +4,7 @@ Run from the repository root:
 
     python3 scripts/generate_synthetic_farms.py
 
-It writes synthetic_data/farm_master.csv and synthetic_data/farm_boundaries_master.csv,
+It writes synthetic_data/farm_master_<date>.csv and synthetic_data/farm_boundaries_master_<date>.csv,
 with the columns the import scripts expect plus a farm name. The result is the same every
 time. It needs only the Python standard library.
 
@@ -28,6 +28,10 @@ FARM_COUNT = 300
 # Well away from the IDs used by any earlier dataset.
 FIRST_EXTERNAL_ID = 900_001
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "synthetic_data"
+# Date of this version of the data, in the file names. Change it when the data changes.
+DATA_DATE = "20261224"
+FARM_FILE = f"farm_master_{DATA_DATE}.csv"
+BOUNDARY_FILE = f"farm_boundaries_master_{DATA_DATE}.csv"
 
 FARM_COLUMNS = [
     "external_id",
@@ -245,8 +249,8 @@ def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
 def main(output_dir: Path = OUTPUT_DIR) -> int:
     farms, boundaries = generate()
     output_dir.mkdir(parents=True, exist_ok=True)
-    write_csv(output_dir / "farm_master.csv", FARM_COLUMNS, farms)
-    write_csv(output_dir / "farm_boundaries_master.csv", BOUNDARY_COLUMNS, boundaries)
+    write_csv(output_dir / FARM_FILE, FARM_COLUMNS, farms)
+    write_csv(output_dir / BOUNDARY_FILE, BOUNDARY_COLUMNS, boundaries)
     print(f"Wrote {len(farms)} farms and {len(boundaries)} boundaries to {output_dir}")
     return 0
 

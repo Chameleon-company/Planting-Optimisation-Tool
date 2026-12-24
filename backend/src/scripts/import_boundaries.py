@@ -6,12 +6,12 @@ from sqlalchemy import select
 from src.database import AsyncSessionLocal, engine
 from src.models.boundaries import FarmBoundary
 from src.models.farm import Farm
-from src.scripts.farm_data import farm_data_path
+from src.scripts.farm_data import BOUNDARY_FILE, farm_data_path
 
 
 async def import_boundaries():
     async with AsyncSessionLocal() as session:
-        csv_path = farm_data_path("farm_boundaries_master.csv")
+        csv_path = farm_data_path(BOUNDARY_FILE)
 
         try:
             # Load all external_id -> farm_id mappings in one query
