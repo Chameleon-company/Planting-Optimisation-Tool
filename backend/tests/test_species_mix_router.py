@@ -189,6 +189,34 @@ async def test_zero_capacity_returns_no_mix(async_client, async_session, farm, o
     }
 
 
+async def test_fewer_trees_than_the_minimum_returns_no_mix(async_client, async_session, farm, officer_auth_headers, monkeypatch):
+    _capacity(monkeypatch, 9)
+    await _add_recommendations(async_session, farm, [0.9, 0.85])
+
+    response = await async_client.get(_url(farm.id), headers=officer_auth_headers)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "no_mix",
+        "farm_id": farm.id,
+        "reason": "below_minimum",
+        "message": "This farm has space for fewer than 10 trees, the smallest number suggested for one species, so no planting mix can be suggested.",
+        "mixes": [],
+        "plant_with_care": [],
+    }
+
+
+async def test_exactly_the_minimum_gives_one_species(async_client, async_session, farm, officer_auth_headers, monkeypatch):
+    _capacity(monkeypatch, 10)
+    await _add_recommendations(async_session, farm, [0.9, 0.85])
+
+    response = await async_client.get(_url(farm.id), headers=officer_auth_headers)
+
+    body = response.json()
+    assert body["status"] == "success"
+    assert [[sp["trees"] for sp in mix["species"]] for mix in body["mixes"]] == [[10], [10], [10]]
+
+
 async def test_missing_terrain_data_returns_no_mix(async_client, farm, officer_auth_headers, monkeypatch):
     _capacity(monkeypatch, None)
 

@@ -68,7 +68,8 @@ def test_fewer_species_scale_shares_up_to_100_percent():
     assert [count for _, count in allocation] == [400, 300]
 
 
-def test_fewer_trees_than_the_minimum_all_go_to_the_best_match():
+def test_allocate_mix_never_drops_the_top_species():
+    # get_species_mix returns no mix below the minimum, so this only guards the function itself.
     for definition in MIX_DEFINITIONS:
         allocation = allocate_mix(_species(0.95, 0.9, 0.85), 7, definition, 10)
         assert [(sp.species_id, count) for sp, count in allocation] == [(1, 7)]

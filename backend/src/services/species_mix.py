@@ -10,7 +10,8 @@ using the rule agreed with the Product Owner on 7 Dec (see #633):
 With fewer species than a mix allows, the shares for the ranks that exist are
 scaled up to 100%. Tied species get the same share. Each species gets at least
 the minimum, and if there aren't enough trees the lowest-ranked species is
-dropped and the rest recalculated. Trees are whole numbers: shares are rounded
+dropped and the rest recalculated. With fewer trees than the minimum, no mix
+is suggested (agreed in the #698 review). Trees are whole numbers: shares are rounded
 down and leftover trees go to the largest remainders, so each mix always adds
 up to the number being split.
 
@@ -69,6 +70,7 @@ MIX_DEFINITIONS: tuple[MixDefinition, ...] = (
 
 NO_MIX_MESSAGES = {
     "no_capacity": "This farm has no space for additional trees at the current spacing.",
+    "below_minimum": "This farm has space for fewer than {min_trees} trees, the smallest number suggested for one species, so no planting mix can be suggested.",
     "no_top_fit_species": "No species are a Top fit for this farm, so no planting mix can be suggested.",
     "no_vpa_linked": "No VPA linked – link this farm to a VPA to see the planting plan.",
     "no_vpa_species": "The farm's VPA isn't growing any of this farm's Top fit species this season.",
@@ -123,8 +125,8 @@ def allocate_mix(species: list[RankedSpecies], trees: int, definition: MixDefini
     """Splits `trees` across `species` (highest score first) for one mix.
 
     Drops the lowest-ranked species until every species left gets at least
-    `min_trees`. The top species is never dropped, so a farm with fewer trees
-    than the minimum still gets a mix: all its trees go to the best match.
+    `min_trees`. The top species is never dropped: callers don't split fewer
+    trees than the minimum (get_species_mix returns no mix instead).
     """
     chosen = species[: definition.max_species]
     while chosen:
@@ -166,12 +168,12 @@ def build_species_mixes(species: list[RankedSpecies], trees: int, settings: Spec
     return mixes
 
 
-def _no_mix(farm_id: int, reason: str, **extra) -> dict:
+def _no_mix(farm_id: int, reason: str, min_trees: int = SpeciesMixSettings.min_trees_per_species, **extra) -> dict:
     return {
         "status": "no_mix",
         "farm_id": farm_id,
         "reason": reason,
-        "message": NO_MIX_MESSAGES[reason],
+        "message": NO_MIX_MESSAGES[reason].format(min_trees=min_trees),
         "mixes": [],
         "plant_with_care": [],
         **extra,
@@ -231,6 +233,8 @@ async def get_species_mix(db: AsyncSession, farm_id: int, settings: SpeciesMixSe
         return _no_mix(farm_id, "missing_terrain_data")
     if capacity <= 0:
         return _no_mix(farm_id, "no_capacity")
+    if capacity < settings.min_trees_per_species:
+        return _no_mix(farm_id, "below_minimum", min_trees=settings.min_trees_per_species)
 
     species = await _top_fit_species(db, farm_id, settings.top_fit_threshold)
     if not species:

@@ -2,7 +2,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, model_serializer
 
-NoMixReason = Literal["no_capacity", "no_top_fit_species", "no_vpa_linked", "no_vpa_species", "missing_terrain_data"]
+NoMixReason = Literal["no_capacity", "below_minimum", "no_top_fit_species", "no_vpa_linked", "no_vpa_species", "missing_terrain_data"]
 
 
 class MixSpecies(BaseModel):
