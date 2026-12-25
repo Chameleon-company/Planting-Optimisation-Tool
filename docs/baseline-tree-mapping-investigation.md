@@ -221,7 +221,7 @@ Neither task currently guarantees the availability of individual tree coordinate
 
 ## Recommendation
 
-Recommend Option A for the MVP, subject to Project Lead approval.
+Option A (count-only) has been approved by the Project Lead as the MVP approach.
 
 The calculator should:
 
@@ -237,18 +237,19 @@ Spatial exclusion should be considered as a future enhancement once suitable spa
 
 ## Proposed acceptance criteria for #546
 
-The following criteria are proposed for discussion and have not yet been approved.
+The following criteria reflect the approved count-only MVP direction. The formal update to the acceptance criteria in #546 is being coordinated by the team lead.
 
-- Authorised users can record and update the baseline tree count from the farm editing screen.
+- Admin users can record and update the baseline tree count from the farm editing screen, in accordance with the agreed MVP permission model in #651.
+- VPA Coordinator editing is deferred until user-to-VPA assignment (BR-22) is available.
 - Baseline counts accept non-negative whole numbers, with clear validation messages for invalid values.
 - Missing baseline counts are distinguished from recorded zero values.
 - The calculator displays the baseline count and additional planting capacity.
 - Individual and combined planting maps clearly identify displayed points as potential planting positions before baseline deduction.
 - The interface explains that existing tree locations are not currently included in grid placement.
 
-The existing spatial exclusion criterion should be deferred only if the Project Lead confirms the count-only approach.
+Following Project Lead approval of the count-only MVP approach, spatial exclusion is deferred to a future enhancement.
 
-Baseline entry permissions and the existing species validation criterion also require confirmation.
+Baseline entry permissions follow the agreed Admin-only MVP permission model in #651. The existing species validation criterion still requires review.
 
 ## Proposed follow-up tasks
 
@@ -283,13 +284,14 @@ This work should be coordinated with #653 and #654 to avoid overlapping investig
 
 | Decision | Status |
 |---|---|
-| Count-only approach for the MVP | Pending Project Lead approval |
-| Revised acceptance criteria for #546 | Pending Project Lead approval |
-| Baseline entry permissions | Requires clarification |
+| Count-only approach for the MVP | Approved by Project Lead |
+| Revised acceptance criteria for #546 | Formal update pending |
+| Baseline entry permissions | Admin-only for the MVP, as agreed in #651 |
+| VPA Coordinator editing | Deferred until user-to-VPA assignment (BR-22) is available |
 | Individual tree coordinates in TreeO2 | Availability not confirmed |
 | Future spatial exclusion rules | Not yet defined |
 
-OQ-09 identifies FRM Admins and VPA Coordinators as authorised users for baseline data entry. The current implementation is Admin-only. The application role mapping should be confirmed.
+OQ-09 identifies FRM Admins and VPA Coordinators as authorised users for baseline data entry. However, #651 confirms that baseline count editing is restricted to Admin users for the MVP. VPA Coordinator editing is deferred until user-to-VPA assignment (BR-22) is available. This reflects the agreed MVP permission model rather than an outstanding permission decision.
 
 The species validation criterion in #546 should also be reviewed because the current baseline model stores a count rather than individual species.
 
