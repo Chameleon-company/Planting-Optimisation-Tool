@@ -348,7 +348,8 @@ The following endpoints have role-based access control implemented:
 | `/farms/{farm_id}` | GET | OFFICER | Read farm by ID (ownership verified) |
 | `/species/` | POST | SUPERVISOR | Create new species |
 | `/profile/{farm_id}` | GET | OFFICER | Get environmental profile |
-| `/sapling-estimation/calculate` | POST | OFFICER | Calculate sapling estimation |
+| `/sapling_estimation/calculate` | POST | OFFICER | Calculate sapling estimation for specified farms |
+| `/sapling_estimation/portfolio` | POST | OFFICER | Calculate sapling estimation for all farms owned by the authenticated user |
 | `/recommendations/` | POST | OFFICER | Generate recommendations |
 | `/recommendations/{farm_id}` | GET | OFFICER | Get farm recommendations |
 | `/reports/farm/{farm_id}` | GET | OFFICER | Get report for a single farm (ownership verified) |
@@ -376,6 +377,7 @@ Notes:
 - ADMIN can access SUPERVISOR and OFFICER endpoints
 - SUPERVISOR can access OFFICER endpoints
 - Protected endpoints return `403 Forbidden` if the user lacks required permissions
+- The portfolio estimation endpoint applies strict farm ownership filtering to all roles, including supervisors and administrators. See the [bulk sapling workflow](../docs/bulk-sapling-workflow.md) for request parameters, limits, and response handling.
 
 **Key Files:**
 
