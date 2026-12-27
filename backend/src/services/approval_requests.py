@@ -29,6 +29,7 @@ ALREADY_DECIDED = "already_decided"
 TARGET_CHANGED = "target_changed"
 REQUEST_PENDING = "request_pending"
 NOT_FOUND = "not_found"
+FORBIDDEN = "forbidden"
 
 
 class ApprovalError(Exception):
@@ -55,6 +56,10 @@ def _target_changed() -> ApprovalError:
 
 def _request_pending() -> ApprovalError:
     return ApprovalError(409, REQUEST_PENDING, "This user already has a request waiting for a second admin")
+
+
+def _not_active_admin() -> ApprovalError:
+    return ApprovalError(403, FORBIDDEN, "Only an active admin can do this")
 
 
 def _last_admin() -> ApprovalError:
@@ -136,12 +141,17 @@ async def _claim(db: AsyncSession, request_id: int, *, status: ApprovalStatus, d
         raise _already_decided()
 
 
-def _check_target_still_matches(request: ApprovalRequest, target: User) -> None:
+async def _reload_user(db: AsyncSession, user_id: int) -> User | None:
+    """Reads a user again from the database, so a check uses the current state and not a copy loaded earlier."""
+    result = await db.execute(select(User).where(User.id == user_id).execution_options(populate_existing=True))
+    return result.scalar_one_or_none()
+
+
+def _check_target_still_matches(action: ApprovalAction, target: User, target_role: str | None) -> None:
     """Raises target_changed if the requested change no longer makes sense for the target."""
-    action = ApprovalAction(request.action)
     if action == ApprovalAction.APPROVE_USER and target.is_approved:
         raise _target_changed()
-    if action == ApprovalAction.CHANGE_ROLE and target.role == request.target_role:
+    if action == ApprovalAction.CHANGE_ROLE and target.role == target_role:
         raise _target_changed()
     if action == ApprovalAction.DEACTIVATE_USER and not target.is_active:
         raise _target_changed()
@@ -168,24 +178,29 @@ async def approve_request(db: AsyncSession, request_id: int, approver: User) -> 
     """Approves a pending request made by another admin and runs the change.
 
     Raises:
-        ApprovalError: not_found, already_decided, own_request (403), target_changed or last_admin (409).
+        ApprovalError: not_found, already_decided, forbidden or own_request (403), target_changed or last_admin (409).
     """
+    # lock the active admins first, then read everything else, so the checks below use current data
+    admin_ids = await user_service.lock_active_admin_ids(db)
+    if approver.id not in admin_ids:
+        raise _not_active_admin()
+
     request = await _get_pending_request(db, request_id)
 
     if is_own_request(request.requested_by_id, approver.id):
         raise ApprovalError(403, OWN_REQUEST, "You cannot approve your own request")
 
-    target = await user_service.get_user_by_id(db, request.target_user_id)
+    target = await _reload_user(db, request.target_user_id)
     if target is None:
         raise _target_changed()
-    _check_target_still_matches(request, target)
+    _check_target_still_matches(ApprovalAction(request.action), target, request.target_role)
 
     # re-check the rules against the system as it is now
     decision = decide(
         ApprovalAction(request.action),
         new_role=request.target_role,
         target_is_active_admin=is_active_admin(target.role, is_approved=target.is_approved, is_verified=target.is_verified, is_active=target.is_active),
-        active_admin_count=await user_service.lock_active_admins(db),
+        active_admin_count=len(admin_ids),
     )
     if decision.outcome == Outcome.DENIED:
         raise _last_admin()
@@ -251,18 +266,25 @@ async def submit_action(db: AsyncSession, action: ApprovalAction, target: User, 
     the last-admin check.
 
     Raises:
-        ApprovalError: request_pending or target_changed or last_admin (all 409).
+        ApprovalError: forbidden (403), or request_pending, target_changed or last_admin (409).
     """
-    active_admin_count = await user_service.lock_active_admins(db)
+    admin_ids = await user_service.lock_active_admin_ids(db)
+    active_admin_count = len(admin_ids)
     if active_admin_count == 0:
         # nobody can approve anything, so refuse rather than create a request no one can decide
         raise _last_admin()
 
+    # the actor and target were loaded before the lock, so check them again now that we hold it
+    if actor.id not in admin_ids:
+        raise _not_active_admin()
+    target = await _reload_user(db, target.id)
+    if target is None:
+        raise _target_changed()
+    role_value = Role(new_role).value if new_role is not None else None
+    _check_target_still_matches(action, target, role_value)
+
     if await has_pending_request(db, target.id):
         raise _request_pending()
-
-    if action == ApprovalAction.DEACTIVATE_USER and not target.is_active:
-        raise _target_changed()
 
     decision = decide(
         action,
@@ -276,7 +298,6 @@ async def submit_action(db: AsyncSession, action: ApprovalAction, target: User, 
         # callers only send actions that need a second admin
         raise ValueError(f"{action.value} does not need a second admin")
 
-    role_value = Role(new_role).value if new_role is not None else None
     is_bypass = decision.outcome == Outcome.BYPASS
     now = datetime.now(timezone.utc)
     request = ApprovalRequest(

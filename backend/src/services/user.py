@@ -49,12 +49,13 @@ async def count_active_admins(db: AsyncSession) -> int:
     return result.scalar_one()
 
 
-async def lock_active_admins(db: AsyncSession) -> int:
-    """Locks the active admin rows until the transaction ends and returns how many there are.
+async def lock_active_admin_ids(db: AsyncSession) -> list[int]:
+    """Locks the active admin rows until the transaction ends and returns their IDs.
 
-    Use this instead of count_active_admins() when the count decides whether a change is allowed.
+    Use this instead of count_active_admins() when the admins decide whether a change is allowed.
     A second request that needs the same rows waits for the first to commit and then sees the
-    updated admins, so two requests can no longer both pass the last-admin check.
+    updated admins, so two requests can no longer both pass the last-admin check. The IDs also let
+    the caller confirm that the person making the request is still an active admin.
     """
     result = await db.execute(
         select(User.id)
@@ -67,7 +68,12 @@ async def lock_active_admins(db: AsyncSession) -> int:
         .order_by(User.id)
         .with_for_update()
     )
-    return len(result.scalars().all())
+    return list(result.scalars().all())
+
+
+async def lock_active_admins(db: AsyncSession) -> int:
+    """Locks the active admin rows (see lock_active_admin_ids) and returns how many there are."""
+    return len(await lock_active_admin_ids(db))
 
 
 async def list_users(db: AsyncSession, skip: int = 0, limit: int = 100) -> list[User]:

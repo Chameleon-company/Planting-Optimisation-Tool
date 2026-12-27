@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.approval_request import ApprovalRequest
 from src.models.audit_log import AuditLog
 from src.models.user import User
+from src.schemas.constants import ApprovalAction, Role
+from src.services import approval_requests as approval_service
 from src.services import user as user_service
 from src.utils.security import get_password_hash
 
@@ -92,6 +94,9 @@ async def test_approving_as_officer_is_immediate(
     assert response.json()["is_approved"] is True
     assert response.json()["role"] == "officer"
     assert await _requests_for(async_session, pending_registration) == []
+    # the audit entry records user IDs only, never email addresses
+    events = await _audit_events(async_session, test_admin_user.id)
+    assert events["user_approve"] == [f"target_user_id={pending_registration.id} role=officer bypass=false"]
 
 
 async def test_approving_as_supervisor_with_two_admins_creates_a_request(
@@ -445,3 +450,54 @@ async def test_lock_active_admins_counts_only_active_admins(async_session: Async
     await async_session.flush()
     assert await user_service.lock_active_admins(async_session) == 1
     assert await user_service.count_active_admins(async_session) == 1
+
+
+# STATE LOADED BEFORE THE LOCK (the checks must be repeated once the lock is held)
+async def _change_in_database_only(session: AsyncSession, user: User, **values) -> None:
+    """Changes a user's row without updating the copy already loaded, as another transaction would."""
+    await session.execute(update(User).where(User.id == user.id).values(**values).execution_options(synchronize_session=False))
+
+
+async def test_submit_is_refused_when_the_actor_is_no_longer_an_active_admin(
+    async_session: AsyncSession,
+    test_admin_user: User,
+    second_admin: User,
+    test_officer_user: User,
+):
+    await _change_in_database_only(async_session, test_admin_user, is_active=False)
+    with pytest.raises(approval_service.ApprovalError) as error:
+        await approval_service.submit_action(async_session, ApprovalAction.CHANGE_ROLE, test_officer_user, test_admin_user, Role.SUPERVISOR)
+    assert error.value.status_code == 403
+    assert error.value.code == "forbidden"
+    assert await _requests_for(async_session, test_officer_user) == []
+
+
+async def test_submit_is_refused_when_the_target_changed_after_it_was_loaded(
+    async_session: AsyncSession,
+    test_admin_user: User,
+    second_admin: User,
+    test_officer_user: User,
+):
+    await _change_in_database_only(async_session, test_officer_user, role="supervisor")
+    with pytest.raises(approval_service.ApprovalError) as error:
+        await approval_service.submit_action(async_session, ApprovalAction.CHANGE_ROLE, test_officer_user, test_admin_user, Role.SUPERVISOR)
+    assert error.value.code == "target_changed"
+    assert await _requests_for(async_session, test_officer_user) == []
+
+
+async def test_approving_is_refused_when_the_approver_is_no_longer_an_active_admin(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    test_admin_user: User,
+    second_admin: User,
+    test_officer_user: User,
+    admin_auth_headers: dict,
+):
+    created = await async_client.put(f"/users/{test_officer_user.id}", json={"role": "supervisor"}, headers=admin_auth_headers)
+    assert created.status_code == 202
+    await _change_in_database_only(async_session, second_admin, is_active=False)
+    with pytest.raises(approval_service.ApprovalError) as error:
+        await approval_service.approve_request(async_session, created.json()["id"], second_admin)
+    assert error.value.code == "forbidden"
+    await async_session.refresh(test_officer_user)
+    assert test_officer_user.role == "officer"

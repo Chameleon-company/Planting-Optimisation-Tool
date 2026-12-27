@@ -191,7 +191,7 @@ async def approve_user(
         db=db,
         user_id=current_user.id,
         event_type="user_approve",
-        details=f"User {current_user.email} approved {db_user.email} with role {db_user.role}",
+        details=f"target_user_id={db_user.id} role={db_user.role} bypass=false",
     )
     return UserRead.model_validate(db_user)
 

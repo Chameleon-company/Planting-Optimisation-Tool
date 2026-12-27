@@ -12,7 +12,7 @@ The current backend includes:
 
 - `backend/src/models/audit_log.py`: `AuditLog` with `id`, `user_id` (required foreign key to `users.id`), `event_type`, free-text `details`, and UTC `timestamp`.
 - `backend/src/services/authentication.py`: `log_audit_event(...)` creates an `AuditLog` entry and commits it.
-- `backend/src/routers/user.py`: audit entries for user creation (`user_create`), user approval (`user_approve`) and pending-user rejection (`user_reject`). The current entries include email addresses in `details`.
+- `backend/src/routers/user.py`: audit entries for user creation (`user_create`), user approval (`user_approve`) and pending-user rejection (`user_reject`). User approval entries record user IDs only. The user creation and rejection entries still include email addresses in `details`.
 - `backend/tests/test_audit_logging.py`: tests that user creation creates an audit record.
 - `backend/src/routers/auth.py`: login, registration, verification and password-reset flows that are candidates for further audit logging under #447.
 - `CONTRIBUTING.md`: instructs contributors to remove identifying personal information and secrets from comments or logs.
