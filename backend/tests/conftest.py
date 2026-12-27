@@ -1,4 +1,5 @@
 import asyncio
+import os
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -49,7 +50,7 @@ async def flush_redis():
 @pytest.fixture(scope="session")
 async def db_engine():
     """Provides a single, asynchronous database engine for the session."""
-    test_url = "postgresql+asyncpg://postgres:devpassword@localhost:5432/pot_test_db"
+    test_url = os.getenv("TEST_DATABASE_URL") or "postgresql+asyncpg://postgres:devpassword@localhost:5432/pot_test_db"
     engine = create_async_engine(test_url, poolclass=NullPool, query_cache_size=0)
     yield engine
     # Dispose of the engine resources after all tests run
