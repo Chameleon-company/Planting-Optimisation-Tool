@@ -6,12 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src import cache
 from src.database import get_db_session
 from src.dependencies import get_user_id, limiter, require_farm_access, require_role
-from src.schemas.sapling_estimation import PlantingGridResponse, SaplingEstimationRequest, SaplingEstimationResponse
+from src.schemas.sapling_estimation import (
+    PlantingGridResponse,
+    PortfolioEstimationRequest,
+    SaplingEstimationRequest,
+    SaplingEstimationResponse,
+)
 from src.schemas.user import Role, UserRead
 from src.services import farm as farm_service
 from src.services import sapling_estimation as sapling_estimation_service
 
 router = APIRouter(prefix="/sapling_estimation", tags=["Sapling Calculator"])
+MAX_PORTFOLIO_FARMS = 20
 
 
 @router.post(
@@ -83,6 +89,56 @@ async def get_sapling_estimation(
         )
 
     for farm_id in authorised_farm_ids:
+        await cache.invalidate(f"grid:{farm_id}")
+
+    return estimation_data
+
+
+@router.post(
+    "/portfolio",
+    response_model=SaplingEstimationResponse,
+    response_model_exclude_none=True,
+)
+@limiter.limit("10/minute", key_func=get_user_id)
+async def calculate_portfolio(
+    request: Request,
+    response: Response,
+    data: PortfolioEstimationRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserRead = Depends(require_role(Role.OFFICER)),
+):
+    """Estimate planting capacity for all farms owned by the authenticated user."""
+
+    # Fetch one extra ID to detect portfolios exceeding the limit.
+    farm_ids = await farm_service.list_owned_farm_ids(
+        db,
+        user_id=current_user.id,
+        limit=MAX_PORTFOLIO_FARMS + 1,
+    )
+
+    if len(farm_ids) > MAX_PORTFOLIO_FARMS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Portfolio calculation supports a maximum of {MAX_PORTFOLIO_FARMS} farms per request.",
+        )
+
+    if not farm_ids:
+        return {
+            "status": "success",
+            "farm_count": 0,
+            "results": [],
+        }
+
+    service = sapling_estimation_service.SaplingEstimationService()
+    estimation_data = await service.run_estimation(
+        db,
+        farm_ids=farm_ids,
+        spacing_x=data.spacing_x,
+        spacing_y=data.spacing_y,
+        max_slope=data.max_slope,
+    )
+
+    for farm_id in farm_ids:
         await cache.invalidate(f"grid:{farm_id}")
 
     return estimation_data
