@@ -2,6 +2,10 @@ import os
 import subprocess
 import sys
 
+from sqlalchemy.engine import make_url
+
+from src.config import settings
+
 try:
     from dotenv import load_dotenv
 
@@ -10,9 +14,9 @@ except ImportError:
     pass
 
 CONTAINER_NAME = os.getenv("CONTAINER_NAME", "pot_postgres_db")
-SOURCE_DB = os.getenv("POSTGRES_DB", "POT_db")
+SOURCE_DB = settings.POSTGRES_DB
 TEST_DB = "pot_test_db"
-POSTGRES_USER = os.getenv("POSTGRES_USER", "postgres")
+POSTGRES_USER = settings.POSTGRES_USER
 
 
 def run_docker_psql(command, database="postgres"):
@@ -32,8 +36,28 @@ def run_docker_psql(command, database="postgres"):
     return subprocess.run(docker_cmd, capture_output=True, text=True, check=True)
 
 
+def pytest_environment() -> dict[str, str]:
+    source_url = make_url(settings.DATABASE_URL)
+    if not source_url.database or source_url.database == TEST_DB:
+        raise ValueError(f"POSTGRES_DB must name a source database other than {TEST_DB}")
+
+    test_url = source_url.set(database=TEST_DB)
+    if configured_url := os.getenv("TEST_DATABASE_URL"):
+        configured = make_url(configured_url)
+        if configured.set(port=configured.port or 5432) != test_url:
+            raise ValueError(f"TEST_DATABASE_URL must use the POSTGRES_* connection settings and target {TEST_DB}")
+
+    return {
+        **os.environ,
+        "POSTGRES_DB": TEST_DB,
+        "TEST_DATABASE_URL": test_url.render_as_string(hide_password=False),
+        "TESTING": "true",
+    }
+
+
 def main():
     try:
+        test_env = pytest_environment()
         print(f"--- Synchronizing Test Database: {TEST_DB} ---")
 
         term_sql = f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{TEST_DB}';"
@@ -74,16 +98,7 @@ def main():
 
         print("--- Launching Pytest Suite ---")
 
-        current_env = os.environ.copy()
-        test_url = current_env.get("TEST_DATABASE_URL")
-        if not test_url:
-            test_url = f"postgresql+asyncpg://{POSTGRES_USER}@localhost:5432/{TEST_DB}"
-
-        current_env["DATABASE_URL"] = test_url
-        current_env["TESTING"] = "true"
-
-        result = subprocess.run(["uv", "run", "pytest"], env=current_env, check=False)
-
+        result = subprocess.run(["uv", "run", "pytest"], env=test_env, check=False)
         sys.exit(result.returncode)
 
     except subprocess.CalledProcessError as e:

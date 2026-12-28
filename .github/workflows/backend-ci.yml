@@ -92,8 +92,6 @@ jobs:
         echo "POSTGRES_DB=POT_db" >> $GITHUB_ENV
         echo "POSTGRES_HOST=localhost" >> $GITHUB_ENV
         echo "POSTGRES_PORT=5432" >> $GITHUB_ENV
-        # Points at POT_db for alembic; the test step overrides this to pot_test_db
-        echo "DATABASE_URL=postgresql+asyncpg://postgres:devpassword@localhost:5432/POT_db" >> $GITHUB_ENV
         echo "REDIS_URL=redis://localhost:6379" >> $GITHUB_ENV
 
     - name: Enable PostGIS Extension
@@ -127,9 +125,15 @@ jobs:
     # ====================================================================
     # 4. RUN TESTS WITH COVERAGE
     # ====================================================================
+    - name: Create fresh database for migration tests
+      run: |
+        PGPASSWORD="$POSTGRES_PASSWORD" createdb -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" pot_migration_test
+
     - name: Test with pytest
       run: |
-        export DATABASE_URL="postgresql+asyncpg://postgres:devpassword@localhost:5432/pot_test_db"
+        export POSTGRES_DB=pot_test_db
+        export TEST_DATABASE_URL="postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}"
+        export POT_MIGRATION_TEST_DATABASE_URL="postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/pot_migration_test"
         export TESTING=true
         uv run pytest
 
