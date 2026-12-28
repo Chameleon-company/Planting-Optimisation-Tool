@@ -52,13 +52,17 @@ For 20 farms, backend processing time decreased from 2.90s to 0.60s without pers
 
 ## Testing and Validation
 
-- Added 17 permanent regression tests.
+- Added 17 permanent GIS regression tests.
 - All 24 targeted GIS tests passed.
+- All 59 targeted backend tests passed, including portfolio estimation, router, service and robustness tests.
+- All 83 targeted regression tests passed after rebasing onto master (`9fc5561`).
 - All 8 GIS correctness scenarios produced identical baseline and optimised SHA-256 hashes.
 - All 8 backend benchmark scenarios returned identical calculation results.
-- Ruff lint, formatting and Git diff checks passed.
+- Ruff lint, formatting, Git diff and confidential data checks passed.
 
 Regression coverage includes polygon containment, point ordering, rotation accuracy, tie-breaking, projected coordinates, empty grids and slope filtering.
+
+Backend validation also covers farm ownership, authentication, portfolio limits, input validation, cache behaviour and partial calculation failures.
 
 ## Limitations
 
