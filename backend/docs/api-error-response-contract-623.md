@@ -6,7 +6,7 @@
 
 ## 1. Summary
 
-The merged backend returns string `detail` for ordinary HTTP exceptions and selected login and user-management errors, structured arrays for 422 validation, and a top-level `error` string for SlowAPI 429 responses. The pending #606 approval endpoints introduce a `detail` object with `code` and `message` for selected 4xx responses.
+The merged backend returns string `detail` for ordinary HTTP exceptions and selected login and user-management errors, structured arrays for 422 validation, and a top-level `error` string for SlowAPI 429 responses. The merged approval-request endpoints return structured `detail` objects with `code` and `message` for selected 4xx responses. PR #695 proposes applying the same shape to approval submission and related user-management errors.
 
 ## 2. Existing error response formats
 
@@ -18,7 +18,8 @@ The merged backend returns string `detail` for ordinary HTTP exceptions and sele
 | Domain CSV errors | 400 | `{"detail": "Error text"}` | `GlobalWeightsCSVError` / `EpiCSVError` handlers in `backend/src/main.py` |
 | Exceeded rate limit (SlowAPI 0.1.9) | 429 | `{"error": "Rate limit exceeded: ..."}` | `backend/src/main.py` registers the SlowAPI handler pinned in `backend/uv.lock`. |
 | Exceeded per-account login limit | 429 | `{"detail": "Too many login attempts. Try again later."}` | [Merged login hardening (#683)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/683) |
-| Attempt to demote or delete the last active admin | 409 | `{"detail": "last_admin"}` | [Merged role-change guard (#672)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/672) and [merged deletion guard (#685)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/685) |
+| Attempt to demote or delete the last active admin through the existing `/users/{id}` routes | 409 | `{"detail": "last_admin"}` | [Merged role-change guard (#672)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/672) and [merged deletion guard (#685)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/685) |
+| Approval-request read or decision error | 403, 404, 409 | `{"detail": {"code": "...", "message": "..."}}` | [Merged decision endpoints (#686)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/686) |
 
 The earlier local verification command wrapped `test_slowapi_limiter_on_recommendations` to assert that `GET /recommendations/{farm_id}` returned HTTP 429 with a top-level string `error` beginning with `Rate limit exceeded:`. The command configured an isolated test database and the in-memory limiter with Redis disabled. The local package metadata and lockfile both identify SlowAPI 0.1.9, and the registered handler's source confirms the response shape. Shell history preserves the command. The original output was unavailable for this review. The checked-in recommendations test asserts the status only.
 
@@ -47,20 +48,22 @@ The example illustrates the schema. Malformed request JSON uses the same arrays,
 
 The example is derived from the registered handler and the recommendations route's `10/minute` limit. Treat the value as display text because the suffix depends on the limit that was exceeded. The per-account login limit uses the `detail` string shown in the table.
 
-### Pending #606 approval endpoint contract
+### Merged approval-request endpoints (#686)
 
-The shared approval rules, the user `is_active` flag and the approval-request model and migration are merged. The approval endpoints and their coded `detail` objects for selected 400, 403, 409 and 410 responses are pending. [Rules helper (#628)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/628) · [`is_active` change (#632)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/632) · [Model and migration (#661)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/661) · [#606 API contract](https://github.com/Chameleon-company/Planting-Optimisation-Tool/issues/606#issuecomment-7090965467)
+Admins can list and read approval requests and approve or reject them under `/approval-requests`. A successful approval or rejection returns HTTP 200 with `ApprovalRequestRead`. The read and decision endpoints return `404 not_found` for a missing request. Decision errors also include `403 own_request` for self-approval and `409 already_decided`, `target_changed` or `last_admin`. The shared admin role check can still return a string `detail` with HTTP 403.
 
 ```json
 {
   "detail": {
-    "code": "request_pending",
-    "message": "A pending approval request already exists for this user."
+    "code": "own_request",
+    "message": "You cannot approve your own request"
   }
 }
 ```
 
-The example uses illustrative message wording. The #606 contract lists `own_request`, `own_credentials_only`, `role_change_separate`, `already_decided`, `request_pending`, `target_changed`, `last_admin`, and `use_deactivate` as coded error cases. User-management clients should handle HTTP 202 with `ApprovalRequestRead` as a successful pending-approval response.
+### Proposed approval submission changes (#695)
+
+PR #695 proposes submission for role changes, deactivation and approval as supervisor or admin. An action awaiting a second admin would return HTTP 202 with `ApprovalRequestRead`. A single-active-admin bypass would complete the action immediately and return HTTP 200 with `UserRead`. Clients should treat HTTP 202 as a successful submission awaiting a decision. The proposal adds coded errors on the affected user-management routes, including `400 role_change_separate`, `403 own_credentials_only`, `409 request_pending` and `410 use_deactivate`. It also proposes a structured `403 forbidden` with the message `Only an active admin can do this` when the service's active-admin check rejects a submission or an approval. [Proposed submission changes (#695)](https://github.com/Chameleon-company/Planting-Optimisation-Tool/pull/695) · [#606 API contract](https://github.com/Chameleon-company/Planting-Optimisation-Tool/issues/606#issuecomment-7090965467)
 
 ## 3. Recommended frontend handling for #587 and #622
 
@@ -69,7 +72,7 @@ The example uses illustrative message wording. The #606 contract lists `own_requ
 The parser should preserve a meaningful, safe error message in the following order:
 
 1. `detail` if it is a non-empty string (existing FastAPI HTTP exceptions).
-2. **`detail.message` if `detail` is an object with a non-empty string `message`** (planned #606 API contract). Preserve `detail.code` separately as a machine-readable discriminator rather than displaying arbitrary objects.
+2. **`detail.message` if `detail` is an object with a non-empty string `message`** (merged #686 and proposed #695 responses). Preserve `detail.code` separately as a machine-readable discriminator rather than displaying arbitrary objects.
 3. `detail` if it is an array: for each item, use `message` (current POT validation handler), or `msg` (FastAPI-compatible fallback). Include `field` when available; join non-empty messages.
 4. `errors` if it is an array, with the same `field` / `message` / `msg` handling, when `detail` is unavailable or unhelpful.
 5. `error` if it is a non-empty string (**important for HTTP 429**).
@@ -96,8 +99,10 @@ For non-JSON responses, empty bodies, malformed arrays, unexpected object types 
 | `429 {"error":"Rate limit exceeded: 10 per 1 minute"}` | Preserve the message and set `isRateLimit` |
 | `429 {"detail":"Too many login attempts. Try again later."}` | Preserve the login message and set `isRateLimit` |
 | `429` with an empty or non-JSON body | Use the safe status-aware fallback and set `isRateLimit` |
-| **Planned #606:** `409 {"detail":{"code":"request_pending","message":"..."}}` | Display `detail.message` and preserve `detail.code` for error-specific UI handling; do not render `[object Object]` |
-| **Planned #606:** `202` with `ApprovalRequestRead` | Treat as **successful pending approval**, not as an error (handled in #606 frontend integration) |
+| **Merged #686:** `403 {"detail":{"code":"own_request","message":"You cannot approve your own request"}}` | Display `detail.message` and preserve `detail.code` for error-specific UI handling |
+| **Proposed #695:** `403 {"detail":{"code":"forbidden","message":"Only an active admin can do this"}}` | Display `detail.message` and preserve `detail.code` |
+| **Proposed #695:** `409 {"detail":{"code":"request_pending","message":"..."}}` | Display `detail.message` and preserve `detail.code` for error-specific UI handling |
+| **Proposed #695:** `202` with `ApprovalRequestRead` | Treat as successful submission awaiting approval in the user-management flow |
 | `400 {"message":"Recognised message"}` | Use message if `detail` and `error` are absent |
 | `400 {"detail":"Specific error","error":"Other error","message":"Generic message"}` | Display `Specific error` using the documented precedence |
 | Unparseable/non-JSON/empty response | Use safe status-aware fallback |
@@ -108,19 +113,22 @@ These rows are proposed frontend parsing tests. The local 429 verification comma
 
 1. **Validation format.** Confirm whether to keep the duplicated `{field, message}` arrays under `detail` and `errors` as the stable validation contract.
 2. **Response validation.** Review whether production responses should expose fewer internal field names and messages. The current handler returns 422.
-3. **#606 rollout.** Confirm the coded error responses and pending-approval 202 handling when the approval endpoints merge.
+3. **#695 rollout.** Confirm the additional coded errors and pending-approval 202 handling when submission is merged.
 
 ## 6. Handoff to frontend
 
-Use this contract and the test matrix for the #587 shared parser and #622 integration. Support the merged 422 and 429 shapes and accept the pending #606 coded shape when it appears. The #606 user-management integration owns the HTTP 202 success flow.
+Use this contract and the test matrix for the #587 shared parser and #622 integration. Support the merged 422 and 429 shapes and the structured errors from the approval decision endpoints. The #606 user-management integration owns the proposed #695 HTTP 202 success flow.
 
 ## 7. Source files
 
 - [`backend/src/main.py`](../src/main.py)
+- [`backend/src/routers/approval_requests.py`](../src/routers/approval_requests.py)
 - [`backend/src/routers/auth.py`](../src/routers/auth.py)
 - [`backend/src/routers/recommendation.py`](../src/routers/recommendation.py)
 - [`backend/src/routers/user.py`](../src/routers/user.py)
 - [`backend/src/dependencies.py`](../src/dependencies.py)
+- [`backend/src/services/approval_requests.py`](../src/services/approval_requests.py)
+- [`backend/tests/test_approval_requests.py`](../tests/test_approval_requests.py)
 - [`backend/tests/test_auth.py`](../tests/test_auth.py)
 - [`backend/tests/test_rate_limiting.py`](../tests/test_rate_limiting.py)
 - [`backend/uv.lock`](../uv.lock)
