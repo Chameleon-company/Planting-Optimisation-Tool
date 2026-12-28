@@ -66,6 +66,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 
 .admin-header {
@@ -484,5 +485,303 @@
 
   .settings-card {
     padding: 18px;
+  }
+}
+
+/* Responsive admin layout */
+@media (max-width: 768px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    box-sizing: border-box;
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+  }
+
+  .admin-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .admin-nav-link {
+    align-items: center;
+    display: flex;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .admin-main {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 5%;
+  }
+
+  .admin-header h1 {
+    font-size: clamp(22px, 4vw, 28px);
+  }
+
+  .admin-breadcrumb {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .admin-header-right {
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .admin-logout-btn {
+    min-height: 44px;
+  }
+}
+
+/* Responsive Species Management */
+@media (max-width: 640px) {
+  .admin-species-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .admin-species-header .btn-primary {
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px 16px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .admin-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  .admin-species-table {
+    min-width: 800px;
+  }
+
+  .admin-species-table th,
+  .admin-species-table td {
+    font-size: 13px;
+    padding: 12px 10px;
+  }
+
+  .admin-species-table .admin-action-btn {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+}
+
+/* Responsive Species Modal */
+@media (max-width: 640px) {
+  .admin-species-modal {
+    box-sizing: border-box;
+    max-height: 90dvh;
+    max-width: 100%;
+    width: calc(100vw - 32px);
+  }
+
+  .admin-species-modal .admin-modal-header {
+    box-sizing: border-box;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .admin-species-modal .admin-modal-header h3 {
+    font-size: 20px;
+  }
+
+  .admin-species-modal .admin-modal-header p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .admin-species-modal .admin-modal-close {
+    flex-shrink: 0;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .admin-species-modal .admin-modal-actions {
+    padding: 12px;
+  }
+
+  .admin-parameters-modal {
+    box-sizing: border-box;
+    max-height: 90dvh;
+    max-width: 100%;
+    width: calc(100vw - 32px);
+  }
+
+  .admin-parameters-modal .admin-parameters-form,
+  .admin-parameters-modal .admin-form-section,
+  .admin-parameters-modal label {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-parameters-modal .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-parameters-modal select,
+  .admin-parameters-modal input {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-parameters-modal .admin-modal-actions {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .admin-parameters-modal .admin-modal-actions .btn-primary {
+    align-items: center;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    min-height: 44px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .admin-parameters-modal .admin-modal-actions .admin-action-btn {
+    min-height: 44px;
+    width: auto;
+  }
+
+  .admin-parameters-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .admin-parameters-header .btn-primary {
+    box-sizing: border-box;
+    min-height: 44px;
+    text-align: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .ahp-view-container {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ahp-controls {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ahp-input-group {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ahp-input-group select {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ahp-controls .btn-primary {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+    width: 100%;
+  }
+}
+
+/* Responsive layout improvements - Task #162 */
+@media (max-width: 768px) {
+  .admin-sidebar-brand {
+    gap: 8px;
+  }
+
+  .admin-sidebar-logo {
+    height: 40px;
+    width: 40px;
+  }
+
+  .admin-sidebar-brand h2 {
+    font-size: 0.95rem;
+  }
+
+  .admin-header-right {
+    flex-wrap: wrap;
+  }
+
+  .admin-content {
+    min-width: 0;
+    padding: 20px;
+  }
+
+  .admin-page-card {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 20px;
+  }
+
+  .settings-grid {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-card {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    padding: 18px;
+  }
+
+  .settings-card-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Admin touch target and tablet layout - Task #162 */
+@media (min-width: 769px) and (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1024px) {
+  .admin-nav-link {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .admin-logout-btn {
+    box-sizing: border-box;
+    min-height: 44px;
   }
 }

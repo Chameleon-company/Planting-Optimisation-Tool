@@ -47,11 +47,21 @@ export default function RecommendationTable({
           marginBottom: "10px",
         }}
       >
-        <h3 style={{ margin: 0, fontSize: "1.1rem" }}>{title}</h3>
+        <h3
+          style={{
+            margin: 0,
+            fontSize: "clamp(18px, 1.4vw, 24px)",
+            fontFamily: '"DM Sans", sans-serif',
+            fontWeight: 700,
+            color: "#24352b",
+          }}
+        >
+          {title}
+        </h3>
 
         {data.length > 0 && (
           <button
-            className="btn-secondary"
+            className="btn-secondary rec-outline-btn"
             style={{ width: "auto", padding: "4px 12px" }}
             onClick={toggleAll}
           >

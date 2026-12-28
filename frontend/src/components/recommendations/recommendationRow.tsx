@@ -40,7 +40,7 @@ export default function RecommendationRow({
         </td>
         <td className="rec-td">
           <button
-            className="btn-secondary"
+            className="btn-secondary rec-outline-btn"
             onClick={onToggle}
             aria-expanded={isExpanded}
           >

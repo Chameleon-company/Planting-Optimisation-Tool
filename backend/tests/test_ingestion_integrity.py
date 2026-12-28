@@ -16,7 +16,7 @@ async def test_farm_and_boundary_link(async_client: AsyncClient, async_session, 
     await async_session.flush()
     await async_session.refresh(test_user)
 
-    access_token = create_access_token(data={"sub": str(test_user.id), "role": test_user.role})
+    access_token = create_access_token(data={"sub": str(test_user.id), "role": test_user.role}, token_version=test_user.token_version)
     auth_headers = {"Authorization": f"Bearer {access_token}"}
 
     # Create a Farm

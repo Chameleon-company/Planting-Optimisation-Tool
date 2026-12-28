@@ -10,6 +10,7 @@ import FarmsManagmentPage from "../pages/farmManagementPage";
 const mocks = vi.hoisted(() => ({
   createFarm: vi.fn(),
   updateFarm: vi.fn(),
+  updateBaselineTreeCount: vi.fn(),
   deleteFarm: vi.fn(),
   refetch: vi.fn(),
   toastSuccess: vi.fn(),
@@ -38,6 +39,7 @@ const mockFarm = (id: number) => ({
   ph: 6.5,
   soil_texture: { name: "Loam" },
   area_ha: 10.5,
+  baseline_tree_count: null,
   latitude: -37.81234,
   longitude: 144.96345,
   coastal: false,
@@ -76,6 +78,7 @@ vi.mock("@/hooks/useFarms", () => ({
     error: null,
     createFarm: mocks.createFarm,
     updateFarm: mocks.updateFarm,
+    updateBaselineTreeCount: mocks.updateBaselineTreeCount,
     deleteFarm: mocks.deleteFarm,
   }),
 }));
@@ -105,6 +108,7 @@ describe("FarmsManagmentPage", () => {
     vi.clearAllMocks();
     mocks.createFarm.mockResolvedValue(true);
     mocks.updateFarm.mockResolvedValue(true);
+    mocks.updateBaselineTreeCount.mockResolvedValue(true);
     mocks.deleteFarm.mockResolvedValue(true);
     mocks.refetch.mockResolvedValue(undefined);
   });
@@ -278,6 +282,78 @@ describe("FarmsManagmentPage", () => {
         "Farm updated successfully"
       );
     });
+  });
+
+  it("updates baseline tree count successfully", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <BrowserRouter>
+        <FarmsManagmentPage />
+      </BrowserRouter>
+    );
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByText(/edit/i));
+
+    await user.selectOptions(screen.getByLabelText(/soil texture/i), "1");
+
+    const baselineInput = screen.getByLabelText(/baseline tree count/i);
+
+    await user.clear(baselineInput);
+    await user.type(baselineInput, "120");
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(1, expect.any(Object));
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(1, 120);
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(
+        "Farm updated successfully"
+      );
+      expect(mocks.refetch).toHaveBeenCalled();
+    });
+
+    expect(mocks.toastError).not.toHaveBeenCalled();
+
+    expect(screen.queryByText(/edit farm #1/i)).not.toBeInTheDocument();
+  });
+
+  it("handles partial failure when updating baseline tree count fails", async () => {
+    mocks.updateBaselineTreeCount.mockResolvedValue(false);
+
+    const user = userEvent.setup();
+
+    render(
+      <BrowserRouter>
+        <FarmsManagmentPage />
+      </BrowserRouter>
+    );
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByText(/edit/i));
+
+    await user.selectOptions(screen.getByLabelText(/soil texture/i), "1");
+
+    const baselineInput = screen.getByLabelText(/baseline tree count/i);
+
+    await user.clear(baselineInput);
+    await user.type(baselineInput, "120");
+
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mocks.updateFarm).toHaveBeenCalledWith(1, expect.any(Object));
+      expect(mocks.updateBaselineTreeCount).toHaveBeenCalledWith(1, 120);
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "Farm details saved, but failed to update baseline tree count"
+      );
+      expect(mocks.refetch).toHaveBeenCalled();
+    });
+
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+
+    expect(screen.getByText(/edit farm #1/i)).toBeInTheDocument();
   });
 
   it("shows error toast when updating a farm fails", async () => {

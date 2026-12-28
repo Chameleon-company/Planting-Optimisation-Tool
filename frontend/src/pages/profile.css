@@ -1,14 +1,15 @@
 /* ============ PROFILE  ============ */
 
 .profile-page {
-  background-color: var(--muted);
+  background-color: #f7f8f4;
 }
 
 .farm-list {
-  background-color: var(--muted);
+  background-color: #f7f8f4;
+  box-sizing: border-box;
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
   padding: 32px 7%;
 }
 
@@ -86,7 +87,7 @@
 }
 
 .farm-search-result {
-  background-color: var(--muted);
+  background-color: #f7f8f4;
 }
 
 .farm-card-header {
@@ -184,10 +185,10 @@
 
 .farm-bottom-row {
   align-items: center;
-  background-color: var(--muted);
+  background-color: #f7f8f4;
   display: flex;
   justify-content: space-between;
-  padding: 8px 7% 40px;
+  padding: 8px 7% 0;
 }
 
 .farm-page-nav {
@@ -205,6 +206,40 @@
   text-align: center;
 }
 
+/* Responsive Profile Navigation */
+@media (max-width: 640px) {
+  .farm-bottom-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+    padding: 8px 5% 20px;
+  }
+
+  .farm-page-nav {
+    gap: 8px;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .profile-page .farm-page-nav .btn-primary {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+
+  .farm-page-nav-info {
+    font-size: 12px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .farm-bottom-row .btn-primary {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 /* ============ PROFILE EDIT ACTIONS ============ */
 
 .farm-actions {
@@ -218,7 +253,7 @@
 
 .profile-search {
   align-items: center;
-  background-color: var(--muted);
+  background-color: #f7f8f4;
   display: flex;
   gap: 12px;
   justify-content: flex-start;
@@ -230,7 +265,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   flex: 0 0 280px;
-  font-size: 14px;
+  font-size: 16px;
   padding: 12px 14px;
   transition:
     border-color 0.2s ease,
@@ -246,6 +281,28 @@
 .profile-search span {
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+/* Responsive Profile Search */
+@media (max-width: 640px) {
+  .profile-search {
+    gap: 8px;
+    padding: 20px 5% 0;
+  }
+
+  .profile-search .search-input {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .profile-page .profile-search .btn-primary {
+    flex-shrink: 0;
+    font-size: 13px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
 }
 
 /* ============ ESTIMATED VALUE INDICATOR ============ */
@@ -412,5 +469,139 @@
 
   .farm-card-id {
     font-size: 1rem;
+  }
+}
+
+/* Environmental Profile Header */
+
+.profile-header-section {
+  background-color: #f7f8f4;
+  font-family: "DM Sans", sans-serif;
+  padding: 70px 8% 55px;
+}
+
+.profile-header-content {
+  margin: 0 auto;
+  max-width: 1200px;
+}
+
+.profile-header-label {
+  background-color: #e7eee4;
+  border-radius: 50px;
+  color: #456a4a;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+  padding: 8px 18px;
+}
+
+.profile-header-content h1 {
+  color: #24352b;
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 18px;
+}
+
+.profile-header-content p {
+  color: #607267;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 24px;
+  max-width: 900px;
+}
+
+.profile-header-line {
+  background-color: #24352b;
+  border-radius: 10px;
+  height: 3px;
+  width: 76px;
+}
+
+@media (max-width: 640px) {
+  .profile-header-section {
+    padding: 48px 6% 40px;
+  }
+
+  .profile-header-content p {
+    font-size: 16px;
+  }
+}
+
+/* ============ PROFILE BUTTONS ============ */
+
+.profile-page .btn-primary,
+.profile-page .btn-secondary {
+  border-radius: 8px;
+  font-family: "DM Sans", sans-serif;
+  font-size: clamp(14px, 1vw, 16px);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: clamp(9px, 0.8vw, 12px) clamp(14px, 1.2vw, 20px);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Primary: Clear / Regenerate */
+.profile-page .btn-primary {
+  background-color: #3b5845;
+  border: 1px solid #3b5845;
+  color: #fff;
+}
+
+.profile-page .btn-primary:hover:not(:disabled) {
+  background-color: #24352b;
+  border-color: #24352b;
+}
+
+/* Secondary: Edit */
+.profile-page .btn-secondary {
+  background-color: #fff;
+  border: 1px solid #3b5845;
+  color: #3b5845;
+}
+
+.profile-page .btn-secondary:hover:not(:disabled) {
+  background-color: #3b5845;
+  border-color: #3b5845;
+  color: #fff;
+}
+
+/* Disabled */
+.profile-page .btn-primary:disabled,
+.profile-page .btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Small screens */
+@media (max-width: 480px) {
+  .profile-page .btn-primary,
+  .profile-page .btn-secondary {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+}
+
+/* ============ PROFILE MAP STACKING ============ */
+
+.farm-map-wrapper {
+  isolation: isolate;
+}
+
+/* Responsive touch targets - Task #162 */
+@media (max-width: 1024px) {
+  .profile-search .search-input {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+
+  .farm-bottom-row > .btn-primary,
+  .farm-bottom-row > div > .btn-primary {
+    min-height: 44px;
   }
 }

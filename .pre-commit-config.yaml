@@ -1,4 +1,13 @@
 repos:
+-   repo: local
+    hooks:
+      - id: confidential-data
+        name: block confidential data and notebook outputs
+        entry: python scripts/check_confidential_data.py --staged
+        language: python
+        always_run: true
+        pass_filenames: false
+
 # ── Backend ───────────────────────────────────────────────────────────────────
 -   repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.9.1

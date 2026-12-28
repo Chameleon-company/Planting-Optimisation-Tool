@@ -5,18 +5,28 @@ exports[`SpeciesPage Snapshot > matches snapshot after data loads 1`] = `
   <div
     class="species-page"
   >
-    <section>
+    <header
+      class="species-header-section"
+    >
       <div
-        class="page-header"
+        class="species-header-content"
       >
+        <span
+          class="species-header-label"
+        >
+          SPECIES
+        </span>
         <h1>
           Species Information
         </h1>
         <p>
           Understanding Your Species
         </p>
+        <div
+          class="species-header-line"
+        />
       </div>
-    </section>
+    </header>
     <section>
       <div
         class="species-search"
@@ -38,11 +48,27 @@ exports[`SpeciesPage Snapshot > matches snapshot after data loads 1`] = `
           <button
             class="btn-primary search-btn"
           >
-            <span
-              class="search-icon"
+            <svg
+              aria-hidden="true"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              🔍
-            </span>
+              <circle
+                cx="11"
+                cy="11"
+                r="8"
+              />
+              <path
+                d="m21 21-4.35-4.35"
+              />
+            </svg>
             <span>
               Search
             </span>

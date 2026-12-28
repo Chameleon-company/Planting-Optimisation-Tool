@@ -53,3 +53,10 @@ anaconda_projects/
 .ipynb_checkpoints/
 
 **/.ipynb_checkpoints/
+
+# Local or confidential datasets. Existing tracked files remain available until
+# their separately coordinated replacement/removal; do not add or copy data here.
+/backend/src/scripts/data/
+/datascience/data/
+/datascience/notebooks/*.csv
+/gis/sapling_estimation/data/

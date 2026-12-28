@@ -72,9 +72,13 @@ describe("MainLayout", () => {
     expect(homeLinks).toHaveLength(2); // Expecting 2 identical links
 
     const calculatorLinks = screen.getAllByRole("link", {
-      name: /sapling calculator/i,
+      name: /^calculator$/i,
     });
-    expect(calculatorLinks).toHaveLength(2); // Expecting 2 identical links
+    expect(calculatorLinks).toHaveLength(2);
+
+    calculatorLinks.forEach(link => {
+      expect(link).toHaveAttribute("href", "/calculator");
+    });
   });
 
   it("applies the 'home-topbar' class only when on the root route", () => {

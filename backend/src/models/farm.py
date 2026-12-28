@@ -2,7 +2,7 @@
 # For type hinting only, not runtime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, text
+from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -11,13 +11,17 @@ from src.models.association import farm_agroforestry_association, farm_owners_as
 if TYPE_CHECKING:
     from src.models.agroforestry_type import AgroforestryType
     from src.models.boundaries import FarmBoundary
+    from src.models.farmer import Farmer
+    from src.models.location import Aldeia
     from src.models.recommendations import Recommendation
     from src.models.soil_texture import SoilTexture
     from src.models.user import User
+    from src.models.vpa import Vpa
 
 
 class Farm(Base):
     __tablename__ = "farms"
+    __table_args__ = (UniqueConstraint("programme_farm_code", name="uq_farms_programme_farm_code"),)
     # Column names
     id: Mapped[int] = mapped_column(primary_key=True)
 
@@ -27,12 +31,9 @@ class Farm(Base):
     ph: Mapped[float] = mapped_column()  # 1 decimal point, enforced by Pydantic model
     soil_texture_id: Mapped[int] = mapped_column(ForeignKey("soil_textures.id", ondelete="CASCADE"))
     area_ha: Mapped[float] = mapped_column()  # 3 decimal points
-    baseline_tree_count: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-        default=0,
-        server_default=text("0"),
-    )
+    # None means "not recorded"; 0 means "recorded as no trees". Only Admins can set it,
+    # through PUT /farms/{id}/baseline-tree-count.
+    baseline_tree_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     latitude: Mapped[float] = mapped_column()  # 5 decimal points
     longitude: Mapped[float] = mapped_column()  # 5 decimal points
     coastal: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
@@ -43,6 +44,18 @@ class Farm(Base):
     slope: Mapped[float] = mapped_column()  # 2 decimal points
     name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     external_id: Mapped[int | None] = mapped_column(Integer, unique=True, nullable=True, default=None)
+
+    # Reports use RM-0000. The canonical stored format, source and farm mapping are unconfirmed.
+    programme_farm_code: Mapped[str | None] = mapped_column(String(64))
+    farmer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("farmers.id", name="fk_farms_farmer_id", ondelete="RESTRICT"),
+        index=True,
+    )
+    aldeia_id: Mapped[int | None] = mapped_column(
+        ForeignKey("aldeias.id", name="fk_farms_aldeia_id", ondelete="RESTRICT"),
+        index=True,
+    )
+    vpa_id: Mapped[int | None] = mapped_column(ForeignKey("vpas.id", name="fk_farms_vpa_id", ondelete="RESTRICT"), index=True)
 
     # Imputation flags — True when the field was filled by the ML imputation service.
 
@@ -70,6 +83,10 @@ class Farm(Base):
 
     # Links a Farm to the Users who own/supervise it (M:M)
     owners: Mapped[list["User"]] = relationship(secondary=farm_owners_association, back_populates="farms")
+
+    farmer: Mapped["Farmer | None"] = relationship(back_populates="farms")
+    aldeia: Mapped["Aldeia | None"] = relationship(back_populates="farms")
+    vpa: Mapped["Vpa | None"] = relationship(back_populates="farms")
 
     def __repr__(self) -> str:
         """Returns the official string representation of the Farm object.

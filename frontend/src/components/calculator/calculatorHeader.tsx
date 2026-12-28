@@ -1,9 +1,17 @@
 export default function CalculatorHeader() {
   return (
-    <section>
-      <div className="page-header">
+    <section className="calc-header-section">
+      <div className="calc-header-content">
+        <span className="calc-header-label">CALCULATOR</span>
+
         <h1>Sapling Calculator</h1>
-        <p>Estimate optimal sapling count for a farm</p>
+
+        <p>
+          Estimate the optimal number of saplings for your farm based on its
+          environmental conditions.
+        </p>
+
+        <div className="calc-header-line" />
       </div>
     </section>
   );
