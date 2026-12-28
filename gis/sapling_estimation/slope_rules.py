@@ -9,21 +9,33 @@ def apply_slope_rules(
     slope_transform,
     max_slope: float,
 ):
-    xs = [point.x for point in rotated_grid.geometry]
-    ys = [point.y for point in rotated_grid.geometry]
+    # Extract point coordinates using vectorised operations.
+    xs = rotated_grid.geometry.x.to_numpy()
+    ys = rotated_grid.geometry.y.to_numpy()
 
     rows, cols = rasterio.transform.rowcol(slope_transform, xs, ys)
 
-    height, width = slope_array.shape
-    kept_indices = []
-    kept_slopes = []
+    rows = np.asarray(rows, dtype=np.intp)
+    cols = np.asarray(cols, dtype=np.intp)
 
-    for idx, (r, c) in enumerate(zip(rows, cols)):
-        if 0 <= r < height and 0 <= c < width:
-            slope_value = float(slope_array[r, c])
-            if slope_value <= max_slope:
-                kept_indices.append(idx)
-                kept_slopes.append(slope_value)
+    height, width = slope_array.shape
+
+    # Identify points within the raster bounds.
+    in_bounds = (rows >= 0) & (rows < height) & (cols >= 0) & (cols < width)
+
+    valid_indices = np.flatnonzero(in_bounds)
+
+    # Read slope values only for valid raster locations.
+    valid_slopes = slope_array[
+        rows[valid_indices],
+        cols[valid_indices],
+    ].astype(float)
+
+    # Preserve the original inclusive slope threshold.
+    slope_mask = valid_slopes <= max_slope
+
+    kept_indices = valid_indices[slope_mask]
+    kept_slopes = valid_slopes[slope_mask].tolist()
 
     adjusted_points = rotated_grid.iloc[kept_indices].copy()
 
