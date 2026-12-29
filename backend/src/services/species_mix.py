@@ -201,7 +201,7 @@ async def _farm_capacity(db: AsyncSession, farm_id: int) -> int | None:
     return items[0].get("additional_sapling_count")
 
 
-async def _top_fit_species(db: AsyncSession, farm_id: int, threshold: float) -> list[RankedSpecies]:
+async def top_fit_species(db: AsyncSession, farm_id: int, threshold: float) -> list[RankedSpecies]:
     """The farm's saved recommendations at or above the threshold, highest
     score first. Excluded species are stored with a score of -1, so they never
     qualify."""
@@ -224,19 +224,18 @@ async def _top_fit_species(db: AsyncSession, farm_id: int, threshold: float) -> 
     ]
 
 
-async def get_species_mix(db: AsyncSession, farm_id: int, settings: SpeciesMixSettings | None = None) -> dict:
-    """The planting plan for one farm. Read only: nothing is saved."""
-    settings = settings or SpeciesMixSettings()
+def plan_species_mix(farm_id: int, capacity: int | None, species: list[RankedSpecies], settings: SpeciesMixSettings) -> dict:
+    """The planting plan from a farm's capacity and Top fit species.
 
-    capacity = await _farm_capacity(db, farm_id)
+    The species mix API and the farm report both use this, so they always
+    show the same numbers. `capacity` is None when it couldn't be calculated.
+    """
     if capacity is None:
         return _no_mix(farm_id, "missing_terrain_data")
     if capacity <= 0:
         return _no_mix(farm_id, "no_capacity")
     if capacity < settings.min_trees_per_species:
         return _no_mix(farm_id, "below_minimum", min_trees=settings.min_trees_per_species)
-
-    species = await _top_fit_species(db, farm_id, settings.top_fit_threshold)
     if not species:
         return _no_mix(farm_id, "no_top_fit_species")
 
@@ -259,3 +258,11 @@ async def get_species_mix(db: AsyncSession, farm_id: int, settings: SpeciesMixSe
         "mixes": build_species_mixes(species, trees, settings),
         "plant_with_care": [],
     }
+
+
+async def get_species_mix(db: AsyncSession, farm_id: int, settings: SpeciesMixSettings | None = None) -> dict:
+    """The planting plan for one farm. Read only: nothing is saved."""
+    settings = settings or SpeciesMixSettings()
+    capacity = await _farm_capacity(db, farm_id)
+    species = await top_fit_species(db, farm_id, settings.top_fit_threshold)
+    return plan_species_mix(farm_id, capacity, species, settings)

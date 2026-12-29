@@ -740,6 +740,59 @@ async def test_get_farm_report_includes_sapling_summary_and_guidance_when_dem_av
     assert "5 existing trees" in data["planting_guidance"]
 
 
+async def test_farm_report_planting_plan_matches_the_species_mix_api(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    setup_soil_texture,
+    officer_auth_headers: dict,
+    test_officer_user: User,
+):
+    """The report and the app show the same numbers for the same farm (#635)."""
+    await async_session.execute(text("TRUNCATE dem_table RESTART IDENTITY;"))
+    await async_session.execute(DEM_INSERT)
+    await async_session.flush()
+
+    farm = make_farm(owner=test_officer_user)
+    async_session.add(farm)
+    await async_session.flush()
+    await async_session.refresh(farm)
+    async_session.add(FarmBoundary(id=farm.id, external_id=farm.id, boundary=WKTElement(FARM_BOUNDARY_WKT_IN_DEM_EXTENT, srid=4326)))
+
+    for rank, score in enumerate([0.95, 0.9, 0.85, 0.6], start=1):
+        species = make_species(f"Species {rank}", f"Common {rank}")
+        async_session.add(species)
+        await async_session.flush()
+        async_session.add(Recommendation(farm_id=farm.id, species_id=species.id, rank_overall=rank, score_mcda=score, key_reasons=[]))
+    await async_session.flush()
+
+    report = (await async_client.get(f"/reports/farm/{farm.id}", headers=officer_auth_headers)).json()
+    api = (await async_client.get(f"/sapling_estimation/{farm.id}/species-mix", headers=officer_auth_headers)).json()
+
+    assert report["species_mix"]["status"] == "success"
+    assert report["species_mix"] == api
+    assert report["species_mix"]["trees_to_split"] == report["sapling"]["additional_sapling_count"]
+    # Only the three species at 0.8 or above are in the mixes.
+    assert [len(mix["species"]) for mix in report["species_mix"]["mixes"]] == [3, 3, 3]
+
+
+async def test_farm_report_without_a_boundary_explains_the_missing_plan(
+    async_client: AsyncClient,
+    async_session: AsyncSession,
+    setup_soil_texture,
+    officer_auth_headers: dict,
+    test_officer_user: User,
+):
+    farm = make_farm(owner=test_officer_user)
+    async_session.add(farm)
+    await async_session.flush()
+    await async_session.refresh(farm)
+
+    report = (await async_client.get(f"/reports/farm/{farm.id}", headers=officer_auth_headers)).json()
+
+    assert report["species_mix"]["status"] == "no_mix"
+    assert report["species_mix"]["reason"] == "missing_terrain_data"
+
+
 async def test_get_all_farms_report_still_skips_boundary_and_sapling_for_a_farm_that_has_one(
     async_client: AsyncClient,
     async_session: AsyncSession,
@@ -775,6 +828,7 @@ async def test_get_all_farms_report_still_skips_boundary_and_sapling_for_a_farm_
     report = next(r for r in data if r["farm"]["id"] == farm.id)
     assert report["boundary"] is None
     assert report["sapling"] is None
+    assert report["species_mix"] is None
 
 
 async def test_get_farm_report_guidance_omits_capacity_when_sapling_unavailable(
