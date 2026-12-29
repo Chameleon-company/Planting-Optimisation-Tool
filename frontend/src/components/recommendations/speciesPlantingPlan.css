@@ -1,0 +1,1010 @@
+/* Planting Plan Container */
+
+.species-plan-container {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* Planting Overview */
+
+.planting-overview {
+  background-color: #fff;
+  border: 1px solid #dce4d9;
+  border-radius: 20px;
+  color: #24352b;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 28px;
+}
+
+.planting-overview-header h2 {
+  color: #24352b;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.planting-overview-header svg {
+  background-color: #3b5845;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: #d9f46c;
+  flex-shrink: 0;
+  height: 52px;
+  padding: 12px;
+  width: 52px;
+}
+
+.planting-overview-header {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+/* Overview Statistics */
+
+.planting-overview-stats {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.planting-stat {
+  background-color: #193b2b;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+}
+
+.planting-stat span {
+  color: #c2d3be;
+  font-size: 15px;
+}
+
+.planting-stat strong {
+  color: #fff;
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.planting-stat small {
+  color: #c2d3be;
+  font-size: 13px;
+}
+
+.planting-stat-highlight strong {
+  color: #d9f46c;
+}
+
+/* Seedling Allocation */
+
+.seedling-allocation {
+  background-color: #193b2b;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.seedling-allocation-header {
+  align-items: center;
+  color: #fff;
+  display: flex;
+  font-size: 14px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.seedling-allocation-header span:last-child {
+  color: #d9f46c;
+  font-weight: 600;
+}
+
+.seedling-allocation-bar {
+  background-color: #365345;
+  border-radius: 20px;
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.seedling-planned-bar {
+  background-color: #91b58c;
+}
+
+.seedling-spare-bar {
+  background-color: #d9f46c;
+}
+
+.seedling-allocation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.seedling-allocation-legend span {
+  align-items: center;
+  color: #c2d3be;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+}
+
+.seedling-planned-dot,
+.seedling-spare-dot {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 9px;
+  width: 9px;
+}
+
+.seedling-planned-dot {
+  background-color: #91b58c;
+}
+
+.seedling-spare-dot {
+  background-color: #d9f46c;
+}
+
+/* Planting Basis */
+
+.planting-overview-basis {
+  align-items: center;
+  border-top: 1px solid #e0e6dc;
+  color: #607267;
+  display: flex;
+  font-size: 13px;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.planting-overview-basis svg {
+  flex-shrink: 0;
+}
+
+/* Empty State */
+
+.species-plan-empty {
+  background-color: #203f30;
+  border-radius: 20px;
+  color: #f1f5e8;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.species-plan-empty h3 {
+  color: #f1f5e8;
+  margin: 0 0 12px;
+}
+
+.species-plan-empty p {
+  color: #b8ceb6;
+  margin: 0;
+}
+
+/* Planting Plan Page Layout */
+
+.rec-planting-plan-wrapper {
+  box-sizing: border-box;
+  margin-bottom: 24px;
+  padding: 0 clamp(30px, 5vw, 200px);
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .rec-planting-plan-wrapper {
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 375px) {
+  .rec-planting-plan-wrapper {
+    padding: 0 12px;
+  }
+}
+
+/* Planting Mix Selector */
+
+.planting-mix-selector {
+  background-color: #fff;
+  border: 1px solid #dce4d9;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.planting-mix-selector h2 {
+  color: #24352b;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.planting-mix-selector p {
+  color: #607267;
+  font-size: 15px;
+  margin: 0;
+}
+
+/* Mix Cards */
+
+.planting-mix-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.planting-mix-grid .planting-mix-card {
+  background-color: #f7f8f4;
+  border: 1px solid #dce4d9;
+  border-radius: 14px;
+  box-sizing: border-box;
+  color: #24352b;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  text-align: left;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  width: 100%;
+}
+
+.planting-mix-card-header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.planting-mix-card-header span {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.planting-mix-card-header svg {
+  color: #718675;
+  flex-shrink: 0;
+}
+
+.planting-mix-card small {
+  color: #607267;
+  font-size: 14px;
+}
+
+/* Hover State */
+
+.planting-mix-grid .planting-mix-card:hover {
+  background-color: #e7eee4;
+  border-color: #718675;
+}
+
+/* Selected Mix */
+
+.planting-mix-grid .planting-mix-card.planting-mix-selected {
+  background-color: #3b5845;
+  border-color: #3b5845;
+  color: #fff;
+}
+
+.planting-mix-selected .planting-mix-card-header svg {
+  color: #d9f46c;
+}
+
+.planting-mix-selected small {
+  color: #e7eee4;
+}
+
+.planting-mix-card:focus-visible {
+  outline: 2px solid #718675;
+  outline-offset: 3px;
+}
+
+/* Species Distribution */
+
+.planting-distribution {
+  background-color: #fff;
+  border: 1px solid #dce4d9;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.planting-distribution h2 {
+  color: #24352b;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.planting-distribution p {
+  color: #607267;
+  font-size: 15px;
+  margin: 0;
+}
+
+.planting-distribution-layout {
+  align-items: center;
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+}
+
+/* Dot Chart */
+
+.planting-dot-panel {
+  background-color: #193b2b;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.planting-dot-panel h3 {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.planting-dot-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  margin: 0 auto;
+  max-width: 320px;
+  width: 100%;
+}
+
+.planting-dot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: block;
+  width: 100%;
+}
+
+.planting-dot-panel small {
+  color: #c2d3be;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Species List */
+
+.planting-species-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.planting-species-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planting-species-header {
+  align-items: flex-start;
+  color: #24352b;
+  display: flex;
+  font-size: 16px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.planting-species-name {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.planting-species-name strong {
+  overflow-wrap: anywhere;
+}
+
+.planting-species-header > strong {
+  flex-shrink: 0;
+}
+
+.planting-species-color {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 12px;
+  width: 12px;
+}
+
+.planting-species-details {
+  color: #607267;
+  display: flex;
+  font-size: 13px;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+/* Horizontal Bar Chart */
+
+.planting-species-track {
+  background-color: #edf1eb;
+  border-radius: 20px;
+  height: 10px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.planting-species-fill {
+  border-radius: 20px;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+/* Total Trees */
+
+.planting-species-total {
+  align-items: center;
+  border-top: 1px solid #dce4d9;
+  color: #24352b;
+  display: flex;
+  font-size: 16px;
+  justify-content: space-between;
+  padding-top: 16px;
+}
+
+.planting-species-total strong:last-child {
+  font-size: 24px;
+}
+
+/* Plant with Care */
+
+.planting-care {
+  background-color: #fff;
+  border: 1px solid #dce4d9;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.planting-care-header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.planting-care-header h2 {
+  color: #24352b;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.planting-care-header svg {
+  background-color: #f5edda;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: #99752f;
+  flex-shrink: 0;
+  height: 52px;
+  padding: 12px;
+  width: 52px;
+}
+
+.planting-care p {
+  color: #607267;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.planting-care-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.planting-care-item {
+  background-color: #faf6eb;
+  border: 1px solid #e8dec5;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.planting-care-name {
+  align-items: center;
+  color: #24352b;
+  display: flex;
+  font-size: 16px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.planting-care-name svg {
+  color: #99752f;
+  flex-shrink: 0;
+}
+
+.planting-care-reason {
+  border-top: 1px solid #e8dec5;
+  color: #80632f;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  padding-top: 12px;
+}
+
+/* Planting Spacing Note */
+
+.planting-spacing-note {
+  align-items: flex-start;
+  background-color: #e7eee4;
+  border: 1px solid #dce4d9;
+  border-radius: 14px;
+  color: #3b5845;
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+}
+
+.planting-spacing-note svg {
+  flex-shrink: 0;
+}
+
+.planting-spacing-note strong {
+  color: #24352b;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.planting-spacing-note p {
+  color: #3b5845;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+
+/* Species Distribution - Tablet */
+
+@media (max-width: 1024px) {
+  .planting-distribution h2 {
+    font-size: 22px;
+  }
+
+  .planting-distribution-layout {
+    gap: 24px;
+  }
+
+  .planting-dot-panel {
+    padding: 20px;
+  }
+
+  .planting-dot-grid {
+    gap: 6px;
+  }
+}
+
+/* Species Distribution - Small Tablet */
+
+@media (max-width: 768px) {
+  .planting-distribution {
+    padding: 20px;
+  }
+
+  .planting-distribution-layout {
+    gap: 24px;
+    grid-template-columns: 1fr;
+  }
+
+  .planting-distribution p {
+    font-size: 14px;
+  }
+
+  .planting-dot-panel h3 {
+    font-size: 16px;
+  }
+
+  .planting-dot-grid {
+    max-width: 280px;
+  }
+}
+
+/* Species Distribution - Mobile */
+
+@media (max-width: 480px) {
+  .planting-distribution {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .planting-distribution h2 {
+    font-size: 20px;
+  }
+
+  .planting-dot-panel {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .planting-dot-grid {
+    gap: 5px;
+    max-width: 240px;
+  }
+
+  .planting-species-header {
+    font-size: 14px;
+  }
+
+  .planting-species-details {
+    font-size: 12px;
+  }
+
+  .planting-species-list {
+    gap: 16px;
+  }
+
+  .planting-species-track {
+    height: 8px;
+  }
+
+  .planting-species-total strong:last-child {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planting-species-fill {
+    transition: none;
+  }
+}
+
+/* Responsive - Tablet */
+
+@media (max-width: 1024px) {
+  .planting-overview-header h2,
+  .planting-mix-selector h2 {
+    font-size: 22px;
+  }
+
+  .planting-stat strong {
+    font-size: 36px;
+  }
+
+  .planting-mix-card-header span {
+    font-size: 16px;
+  }
+}
+
+/* Responsive - Small Tablet */
+
+@media (max-width: 768px) {
+  .species-plan-container {
+    gap: 16px;
+  }
+
+  .planting-overview,
+  .planting-mix-selector {
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .planting-overview-header svg {
+    height: 44px;
+    padding: 10px;
+    width: 44px;
+  }
+
+  .planting-overview-stats {
+    gap: 16px;
+  }
+
+  .planting-stat {
+    padding: 16px;
+  }
+
+  .planting-stat span {
+    font-size: 14px;
+  }
+
+  .planting-mix-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .planting-mix-grid .planting-mix-card {
+    padding: 16px;
+  }
+
+  .planting-mix-selector p {
+    font-size: 14px;
+  }
+}
+
+/* Responsive - Mobile */
+
+@media (max-width: 480px) {
+  .planting-overview,
+  .planting-mix-selector {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .planting-overview-header h2,
+  .planting-mix-selector h2 {
+    font-size: 20px;
+  }
+
+  .planting-overview-header svg {
+    height: 40px;
+    padding: 9px;
+    width: 40px;
+  }
+
+  .planting-overview-stats {
+    gap: 12px;
+    grid-template-columns: 1fr;
+  }
+
+  .planting-stat strong {
+    font-size: 28px;
+  }
+
+  .planting-stat span {
+    font-size: 13px;
+  }
+
+  .planting-stat small {
+    font-size: 12px;
+  }
+
+  .seedling-allocation {
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .seedling-allocation-bar {
+    height: 10px;
+  }
+
+  .seedling-allocation-legend {
+    gap: 8px 16px;
+  }
+
+  .planting-overview-basis {
+    font-size: 12px;
+    padding-top: 12px;
+  }
+
+  .planting-mix-card-header span {
+    font-size: 16px;
+  }
+}
+
+/* Plant with Care - Tablet */
+
+@media (max-width: 1024px) {
+  .planting-care-header h2 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 768px) {
+  .planting-care {
+    padding: 20px;
+  }
+
+  .planting-care-header svg {
+    height: 44px;
+    padding: 10px;
+    width: 44px;
+  }
+
+  .planting-care p {
+    font-size: 14px;
+  }
+
+  .planting-care-item {
+    padding: 16px;
+  }
+}
+
+/* Plant with Care - Mobile */
+
+@media (max-width: 480px) {
+  .planting-care {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .planting-care-header h2 {
+    font-size: 20px;
+  }
+
+  .planting-care-header svg {
+    height: 40px;
+    padding: 9px;
+    width: 40px;
+  }
+
+  .planting-care-item {
+    padding: 14px;
+  }
+
+  .planting-care-name {
+    font-size: 14px;
+  }
+
+  .planting-care-reason {
+    font-size: 13px;
+  }
+}
+
+/* Planting Spacing Note - Mobile */
+
+@media (max-width: 480px) {
+  .planting-spacing-note {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .planting-spacing-note strong {
+    font-size: 14px;
+  }
+
+  .planting-spacing-note p {
+    font-size: 13px;
+  }
+}
+
+/* No VPA linked */
+.planting-no-vpa {
+  background: #fff;
+  border: 1px solid #d8e2d5;
+  border-radius: 20px;
+  color: #24352b;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+}
+
+.planting-no-vpa-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.planting-no-vpa-header h2,
+.planting-no-vpa-species h2 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.planting-no-vpa-header svg {
+  color: #3b5845;
+}
+
+/* Additional planting capacity */
+.planting-no-vpa-capacity {
+  background: #193b2b;
+  border-radius: 16px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+
+.planting-no-vpa-capacity strong {
+  font-size: clamp(36px, 4vw, 48px);
+  font-weight: 700;
+}
+
+.planting-no-vpa-capacity small {
+  color: #d8e2d5;
+}
+
+/* No VPA notice */
+.planting-no-vpa-notice {
+  align-items: center;
+  background: #f8f4e8;
+  border: 1px solid #e8dbba;
+  border-radius: 12px;
+  color: #806020;
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+}
+
+.planting-no-vpa-notice svg {
+  flex-shrink: 0;
+}
+
+.planting-no-vpa-notice p {
+  margin: 0;
+}
+
+/* Suitable species */
+.planting-no-vpa-species {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.planting-no-vpa-species-row {
+  align-items: center;
+  border-bottom: 1px solid #e5ebe3;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 65px;
+  padding: 12px 0;
+}
+
+.planting-no-vpa-species-row strong {
+  text-align: right;
+}
+
+.planting-no-vpa-score-bar {
+  background: #e5ebe3;
+  border-radius: 20px;
+  height: 10px;
+  overflow: hidden;
+}
+
+.planting-no-vpa-score-fill {
+  background: #52775b;
+  border-radius: 20px;
+  height: 100%;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .planting-no-vpa {
+    gap: 20px;
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .planting-no-vpa {
+    padding: 16px;
+  }
+
+  .planting-no-vpa-species-row {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 60px;
+  }
+
+  .planting-no-vpa-score-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

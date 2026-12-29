@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import UserEvent from "@testing-library/user-event";
@@ -14,7 +14,12 @@ vi.mock("@/hooks/useRecommendations", () => ({
 import { useRecommendations } from "@/hooks/useRecommendations";
 
 describe("RecommendationPage Integration", () => {
-  const mockDownload = vi.fn();
+  const mockDownload = vi.fn().mockResolvedValue(undefined);
+  const mockDownloadDocx = vi.fn().mockResolvedValue(undefined);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it("does not show tables before a search has been performed", () => {
     vi.mocked(useRecommendations).mockReturnValue({
@@ -24,6 +29,7 @@ describe("RecommendationPage Integration", () => {
       hasSearched: false,
       error: null,
       downloadPdf: mockDownload,
+      downloadDocx: mockDownloadDocx,
     });
 
     render(
@@ -37,6 +43,15 @@ describe("RecommendationPage Integration", () => {
     ).toBeInTheDocument();
     // Tables should not be present yet
     expect(screen.queryByText("Top Fit Species")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Planting overview" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Planting Plan" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Species Recommendations" })
+    ).not.toBeInTheDocument();
   });
 
   it("shows the download button when recommendations are found", () => {
@@ -56,6 +71,7 @@ describe("RecommendationPage Integration", () => {
       hasSearched: true,
       error: null,
       downloadPdf: mockDownload,
+      downloadDocx: mockDownloadDocx,
     });
 
     render(
@@ -65,46 +81,75 @@ describe("RecommendationPage Integration", () => {
     );
 
     const downloadBtn = screen.getByRole("button", {
-      name: /Download PDF Report/i,
+      name: /Download Report/i,
     });
     expect(downloadBtn).toBeInTheDocument();
   });
 
-  it("calls downloadPdf when the button is clicked", async () => {
+  it.each(["PDF", "DOCX"] as const)(
+    "downloads %s when the dropdown option is clicked",
+    async format => {
+      const user = UserEvent.setup();
+
+      vi.mocked(useRecommendations).mockReturnValue({
+        recs: [
+          {
+            species_id: 1,
+            score_mcda: 0.9,
+            rank_overall: 1,
+            species_common_name: "Tree",
+            species_name: "S",
+            key_reasons: [],
+          },
+        ],
+        excludes: [],
+        isLoading: false,
+        hasSearched: true,
+        error: null,
+        downloadPdf: mockDownload,
+        downloadDocx: mockDownloadDocx,
+      });
+
+      render(
+        <HelmetProvider>
+          <RecommendationPage />
+        </HelmetProvider>
+      );
+
+      const downloadBtn = screen.getByRole("button", {
+        name: /Download Report/i,
+      });
+
+      await user.click(downloadBtn);
+
+      expect(downloadBtn).toHaveAttribute("aria-expanded", "true");
+
+      const formatBtn = screen.getByRole("button", {
+        name: `Download ${format}`,
+      });
+
+      await user.click(formatBtn);
+
+      if (format === "PDF") {
+        expect(mockDownload).toHaveBeenCalledTimes(1);
+        expect(mockDownloadDocx).not.toHaveBeenCalled();
+      } else {
+        expect(mockDownloadDocx).toHaveBeenCalledTimes(1);
+        expect(mockDownload).not.toHaveBeenCalled();
+      }
+
+      expect(downloadBtn).toHaveAttribute("aria-expanded", "false");
+
+      expect(
+        screen.queryByRole("button", {
+          name: `Download ${format}`,
+        })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it("splits data into Top Fit and Cautionary tables based on score", async () => {
     const user = UserEvent.setup();
-    vi.mocked(useRecommendations).mockReturnValue({
-      recs: [
-        {
-          species_id: 1,
-          score_mcda: 0.9,
-          rank_overall: 1,
-          species_common_name: "Tree",
-          species_name: "S",
-          key_reasons: [],
-        },
-      ],
-      excludes: [],
-      isLoading: false,
-      hasSearched: true,
-      error: null,
-      downloadPdf: mockDownload,
-    });
-
-    render(
-      <HelmetProvider>
-        <RecommendationPage />
-      </HelmetProvider>
-    );
-
-    const downloadBtn = screen.getByRole("button", {
-      name: /Download PDF Report/i,
-    });
-    await user.click(downloadBtn);
-
-    expect(mockDownload).toHaveBeenCalledTimes(1);
-  });
-
-  it("splits data into Top Fit and Cautionary tables based on score", () => {
     vi.mocked(useRecommendations).mockReturnValue({
       recs: [
         {
@@ -129,12 +174,19 @@ describe("RecommendationPage Integration", () => {
       hasSearched: true,
       error: null,
       downloadPdf: mockDownload,
+      downloadDocx: mockDownloadDocx,
     });
 
     render(
       <HelmetProvider>
         <RecommendationPage />
       </HelmetProvider>
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /Species Recommendations/i,
+      })
     );
 
     // Get the heading, then step up to its parent wrapper, and then up to the main card container
@@ -165,6 +217,7 @@ describe("RecommendationPage Integration", () => {
       hasSearched: false,
       error: null,
       downloadPdf: mockDownload,
+      downloadDocx: mockDownloadDocx,
     });
 
     render(

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, Mock } from "vitest";
 
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { useRecommendations } from "@/hooks/useRecommendations";
 
 describe("useRecommendations Hook", () => {
@@ -169,4 +169,98 @@ describe("useRecommendations Hook", () => {
     createElementSpy.mockRestore();
     appendSpy.mockRestore();
   });
+
+  it("triggers a DOCX download successfully", async () => {
+    const mockBlob = new Blob(["docx-content"], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+
+    (global.fetch as Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => mockBlob,
+      json: async () => ({}),
+    });
+
+    const { result } = renderHook(() => useRecommendations("123"));
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    const linkSpy = {
+      click: vi.fn(),
+      remove: vi.fn(),
+    } as unknown as HTMLAnchorElement;
+
+    const createElementSpy = vi
+      .spyOn(document, "createElement")
+      .mockReturnValue(linkSpy);
+
+    const appendSpy = vi
+      .spyOn(document.body, "appendChild")
+      .mockImplementation(node => {
+        return node as Node;
+      });
+
+    try {
+      await result.current.downloadDocx();
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/reports/farm/123/export/docx"),
+        expect.objectContaining({
+          method: "GET",
+          headers: expect.any(Headers),
+        })
+      );
+
+      expect(window.URL.createObjectURL).toHaveBeenCalledWith(mockBlob);
+
+      expect(linkSpy.download).toBe("farm_123_report.docx");
+      expect(linkSpy.href).toBe("blob:url");
+      expect(linkSpy.click).toHaveBeenCalled();
+      expect(linkSpy.remove).toHaveBeenCalled();
+
+      expect(window.URL.revokeObjectURL).toHaveBeenCalledWith("blob:url");
+    } finally {
+      createElementSpy.mockRestore();
+      appendSpy.mockRestore();
+    }
+  });
+
+  it.each(["pdf", "docx"] as const)(
+    "handles %s download errors",
+    async format => {
+      (global.fetch as Mock)
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({}),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 500,
+        });
+
+      const { result } = renderHook(() => useRecommendations("123"));
+
+      await waitFor(() => {
+        expect(result.current.hasSearched).toBe(true);
+      });
+
+      await act(async () => {
+        if (format === "pdf") {
+          await result.current.downloadPdf();
+        } else {
+          await result.current.downloadDocx();
+        }
+      });
+
+      expect(result.current.error).toBe(
+        `Error downloading ${format.toUpperCase()} report.`
+      );
+
+      expect(window.URL.createObjectURL).not.toHaveBeenCalled();
+    }
+  );
 });
