@@ -476,3 +476,103 @@ async def test_get_planting_grid_requires_auth(
     response = await async_client.get(f"/sapling_estimation/{farm.id}/grid")
 
     assert response.status_code == 401
+
+
+async def test_portfolio_calculates_multiple_owned_farms(
+    async_client,
+    async_session,
+    setup_farm,
+    test_officer_user,
+    officer_auth_headers,
+):
+    farm_a = setup_farm
+
+    farm_b = await _add_owned_farm(
+        async_session,
+        test_officer_user,
+        "MULTIPOLYGON (((125.0025 -9.0005, 125.0025 -9.0025, 125.0045 -9.0025, 125.0045 -9.0005, 125.0025 -9.0005)))",
+    )
+
+    response = await async_client.post(
+        "/sapling_estimation/portfolio",
+        json={
+            "spacing_x": 10,
+            "spacing_y": 10,
+            "max_slope": 15,
+        },
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+
+    body = response.json()
+
+    assert body["status"] == "success"
+    assert body["farm_count"] == 2
+
+    assert [item["farm_id"] for item in body["results"]] == [
+        farm_a.id,
+        farm_b.id,
+    ]
+
+    for item in body["results"]:
+        assert item["status"] == "success"
+        assert item["aligned_count"] > 0
+        assert item["pre_slope_count"] >= item["aligned_count"]
+
+
+async def test_portfolio_handles_partial_estimation_failure(
+    async_client,
+    async_session,
+    setup_farm,
+    test_officer_user,
+    officer_auth_headers,
+):
+    valid_farm = setup_farm
+
+    # This farm intentionally has no boundary.
+    invalid_farm = Farm(
+        rainfall_mm=1000,
+        temperature_celsius=25,
+        elevation_m=100,
+        ph=6.5,
+        soil_texture_id=1,
+        area_ha=10,
+        latitude=0,
+        longitude=0,
+        coastal=False,
+        riparian=False,
+        nitrogen_fixing=False,
+        shade_tolerant=False,
+        bank_stabilising=False,
+        slope=5,
+    )
+
+    invalid_farm.owners = [test_officer_user]
+
+    async_session.add(invalid_farm)
+    await async_session.flush()
+
+    response = await async_client.post(
+        "/sapling_estimation/portfolio",
+        json={
+            "spacing_x": 10,
+            "spacing_y": 10,
+            "max_slope": 15,
+        },
+        headers=officer_auth_headers,
+    )
+
+    assert response.status_code == 200, response.text
+
+    body = response.json()
+
+    assert body["farm_count"] == 2
+
+    by_id = {item["farm_id"]: item for item in body["results"]}
+
+    assert by_id[valid_farm.id]["status"] == "success"
+    assert by_id[valid_farm.id]["aligned_count"] > 0
+
+    assert by_id[invalid_farm.id]["status"] == "failed"
+    assert by_id[invalid_farm.id]["message"] == "Farm boundary not found"

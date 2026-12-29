@@ -15,6 +15,16 @@ class SaplingEstimationRequest(BaseModel):
     max_slope: float = Field(ge=0)
 
 
+class PortfolioEstimationRequest(BaseModel):
+    """Calculation parameters for all farms owned by the authenticated user."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    spacing_x: float = Field(gt=0, allow_inf_nan=False)
+    spacing_y: float = Field(gt=0, allow_inf_nan=False)
+    max_slope: float = Field(ge=0, allow_inf_nan=False)
+
+
 class SaplingEstimationItem(BaseModel):  # Estimation result for a single farm
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
