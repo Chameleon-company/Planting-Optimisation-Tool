@@ -1,4 +1,5 @@
 import csv
+import os
 
 import pandas as pd
 
@@ -25,8 +26,8 @@ def initialise_data():
     # Load Config
     config = load_yaml(config_path)
 
-    # Path to farms CSV
-    farms_path = "../backend/src/scripts/data/farm_master.csv"
+    # Path to farms CSV: synthetic data, unless FARM_DATA_DIR names another folder
+    farms_path = os.path.join(os.getenv("FARM_DATA_DIR") or "../synthetic_data", "farm_master_20261224.csv")
 
     # Load farm profile data from CSV file
     farms_df = pd.read_csv(farms_path)
