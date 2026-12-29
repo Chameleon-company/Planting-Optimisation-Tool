@@ -87,6 +87,7 @@ erDiagram
     FLOAT area_ha
     BOOLEAN bank_stabilising
     INTEGER baseline_tree_count "nullable"
+    INTEGER planned_tree_count "nullable"
     BOOLEAN coastal
     INTEGER elevation_m
     BOOLEAN elevation_m_imputed

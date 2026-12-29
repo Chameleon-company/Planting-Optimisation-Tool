@@ -65,6 +65,7 @@
 | `soil_texture_id` | `Integer` | No | No | id |
 | `area_ha` | `Float` | No | No |  |
 | `baseline_tree_count` | `Integer` | Yes | No |  |
+| `planned_tree_count` | `Integer` | Yes | No |  |
 | `latitude` | `Float` | No | No |  |
 | `longitude` | `Float` | No | No |  |
 | `coastal` | `Boolean` | No | No |  |
