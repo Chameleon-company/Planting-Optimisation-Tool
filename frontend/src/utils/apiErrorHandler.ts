@@ -1,6 +1,6 @@
 /**
- * Structured error parser for fetch-based apiFetch
- * Matches backend error format from issue 606 / 623
+ * Structured error parser for native Fetch responses.
+ * See backend/docs/api-error-response-contract-623.md for supported bodies.
  */
 export interface ApiValidationError {
   field: string;
@@ -10,7 +10,7 @@ export interface ApiValidationError {
 export interface ParsedApiError {
   status: number;
   message: string;
-  code?: string; // 新增：保留后端错误码
+  code?: string;
   detail?: string;
   validationErrors: ApiValidationError[];
   isRateLimit: boolean;
@@ -20,114 +20,101 @@ export interface SimpleResponse {
   status: number;
 }
 
-// 类型守卫
-function isString(val: unknown): val is string {
-  return typeof val === "string";
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isStructuredDetail(
-  val: unknown
-): val is { code: string; message: string; errors?: unknown[] } {
-  return (
-    typeof val === "object" && val !== null && "code" in val && "message" in val
-  );
+function usableText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined;
 }
 
-function isValidationErrorItem(
-  val: unknown
-): val is { field: unknown; message: unknown } {
-  return (
-    typeof val === "object" &&
-    val !== null &&
-    "field" in val &&
-    "message" in val
-  );
+function validationField(item: Record<string, unknown>): string {
+  const field = usableText(item.field);
+  if (field !== undefined) {
+    return field;
+  }
+
+  const location: unknown = item.loc;
+  if (
+    !Array.isArray(location) ||
+    !location.every(part => typeof part === "string" || Number.isInteger(part))
+  ) {
+    return "";
+  }
+
+  return (location[0] === "body" ? location.slice(1) : location).join(".");
 }
 
-/**
- * Parse raw Response + backend error json into standard error object
- * @param response fetch Response object (duck type, only read status)
- * @param body json body returned from backend
- */
+function parseValidationErrors(value: unknown): ApiValidationError[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const errors: ApiValidationError[] = [];
+  for (const item of value) {
+    if (
+      isRecord(item) &&
+      (item.field === undefined || typeof item.field === "string")
+    ) {
+      const message = usableText(item.message) ?? usableText(item.msg);
+      if (message !== undefined) {
+        errors.push({ field: validationField(item), message });
+      }
+    }
+  }
+  return errors;
+}
+
+/** Parse a status and an already-decoded backend error body. */
 export function parseApiError(
   response: SimpleResponse,
   body?: unknown
 ): ParsedApiError {
   const status = response.status;
   const isRateLimit = status === 429;
-  const validationErrors: ApiValidationError[] = [];
-  let message = "An unexpected error occurred";
-  let detail: string | undefined = undefined;
-  let code: string | undefined = undefined;
+  const payload = isRecord(body) ? body : undefined;
+  const rawDetail = payload?.detail;
+  const structuredDetail = isRecord(rawDetail) ? rawDetail : undefined;
+  const detail = usableText(rawDetail) ?? usableText(structuredDetail?.message);
+  const code = usableText(structuredDetail?.code);
 
-  if (body && typeof body === "object" && body !== null) {
-    // 适配 429 顶层 error 字段
-    if ("error" in body && isString(body.error)) {
-      message = body.error;
-    }
-
-    // 提取 body.message
-    if ("message" in body && isString(body.message)) {
-      message = body.message;
-    }
-
-    // 处理 detail：字符串 / {code, message, errors[]}
-    if ("detail" in body) {
-      const rawDetail = body.detail;
-
-      if (isString(rawDetail)) {
-        detail = rawDetail;
-        if (message === "An unexpected error occurred") {
-          message = rawDetail;
-        }
-      } else if (isStructuredDetail(rawDetail)) {
-        detail = rawDetail.message;
-        code = rawDetail.code; // 拿到后端 code，保留给 #606 使用
-        if (message === "An unexpected error occurred") {
-          message = rawDetail.message;
-        }
-
-        // ✅ 重点：detail 里面的校验数组（评审要求）
-        if (Array.isArray(rawDetail.errors)) {
-          rawDetail.errors.forEach((err) => {
-            if (
-              isValidationErrorItem(err) &&
-              isString(err.field) &&
-              isString(err.message)
-            ) {
-              validationErrors.push({
-                field: err.field,
-                message: err.message,
-              });
-            }
-          });
-        }
-      }
-    }
-
-    // 保留兜底：如果业务还是返回 body.errors，兼容旧结构
-    if ("errors" in body && Array.isArray(body.errors)) {
-      body.errors.forEach((err) => {
-        if (
-          isValidationErrorItem(err) &&
-          isString(err.field) &&
-          isString(err.message)
-        ) {
-          validationErrors.push({
-            field: err.field,
-            message: err.message,
-          });
-        }
-      });
-    }
+  // The backend can mirror request validation under both detail and errors.
+  let validationErrors = parseValidationErrors(rawDetail);
+  if (validationErrors.length === 0) {
+    validationErrors = parseValidationErrors(payload?.errors);
   }
+
+  const message =
+    detail ??
+    usableText(validationErrors.map(error => error.message).join(" ")) ??
+    usableText(payload?.error) ??
+    usableText(payload?.message) ??
+    (isRateLimit
+      ? "Request failed (HTTP 429)"
+      : "An unexpected error occurred");
 
   return {
     status,
     message,
     code,
     detail,
-    validationErrors,
+    validationErrors:
+      validationErrors.length > 0
+        ? validationErrors
+        : parseValidationErrors(structuredDetail?.errors),
     isRateLimit,
   };
+}
+
+/** Read a failed Fetch response once, using a safe fallback if JSON is invalid. */
+export async function readApiError(
+  response: Pick<Response, "status" | "json">
+): Promise<ParsedApiError> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return parseApiError(response);
+  }
+  return parseApiError(response, body);
 }
