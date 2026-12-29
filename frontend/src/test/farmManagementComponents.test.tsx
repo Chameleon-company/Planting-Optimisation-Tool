@@ -436,6 +436,126 @@ describe("EditFarmModal", () => {
     );
   });
 
+  it("shows Not recorded when planned trees are not recorded", () => {
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    const input = screen.getByLabelText(/planned trees this season/i);
+
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("placeholder", "Not recorded");
+  });
+
+  it("displays the recorded planned trees", () => {
+    render(
+      <EditFarmModal
+        farm={{ ...farm, planned_tree_count: 1000 }}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/planned trees this season/i)).toHaveValue(
+      "1000"
+    );
+  });
+
+  it("allows supervisors to edit planned trees", () => {
+    mockUseAuth.mockReturnValue({
+      user: { name: "Supervisor", role: "supervisor" },
+    });
+
+    render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    expect(screen.getByLabelText(/planned trees this season/i)).toBeEnabled();
+  });
+
+  it("submits the updated planned trees in the farm update", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={onSuccess} />
+    );
+
+    fireEvent.change(screen.getByLabelText(/planned trees this season/i), {
+      target: { value: "1000" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(
+      farm.id,
+      expect.objectContaining({ planned_tree_count: 1000 }),
+      undefined
+    );
+  });
+
+  it("submits null when planned trees are cleared", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal
+        farm={{ ...farm, planned_tree_count: 1000 }}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText(/planned trees this season/i), {
+      target: { value: "" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith(
+      farm.id,
+      expect.objectContaining({ planned_tree_count: null }),
+      undefined
+    );
+  });
+
+  it("does not send planned trees when unchanged", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal
+        farm={{ ...farm, planned_tree_count: 1000 }}
+        onClose={vi.fn()}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess.mock.calls[0][1]).not.toHaveProperty("planned_tree_count");
+  });
+
+  it("blocks saving when planned trees are invalid", async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={onSuccess} />
+    );
+
+    fireEvent.change(screen.getByLabelText(/planned trees this season/i), {
+      target: { value: "-5" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(
+      screen.getAllByText("Enter a whole number up to 2,147,483,647").length
+    ).toBeGreaterThan(0);
+  });
+
   it("renders the modal title with the farm ID", () => {
     render(<EditFarmModal farm={farm} onClose={vi.fn()} onSuccess={vi.fn()} />);
     // The heading should identify which farm is being edited
@@ -563,6 +683,32 @@ describe("validate", () => {
       );
 
       expect(errors.baseline_tree_count).toBe(
+        "Enter a whole number up to 2,147,483,647"
+      );
+    }
+  );
+
+  it.each(["1000", "0", "", "2147483647"])(
+    "accepts valid planned trees: '%s'",
+    value => {
+      const errors = validate(
+        { ...validForm, planned_tree_count: value },
+        "edit"
+      );
+
+      expect(errors.planned_tree_count).toBeUndefined();
+    }
+  );
+
+  it.each(["-5", "2.5", "abc", "2147483648"])(
+    "rejects invalid planned trees: '%s'",
+    value => {
+      const errors = validate(
+        { ...validForm, planned_tree_count: value },
+        "edit"
+      );
+
+      expect(errors.planned_tree_count).toBe(
         "Enter a whole number up to 2,147,483,647"
       );
     }
