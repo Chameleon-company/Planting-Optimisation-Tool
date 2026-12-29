@@ -144,6 +144,17 @@ async def list_farms_by_user(db: AsyncSession, user_or_id: Union[User, int]) -> 
     return list(result.scalars().all())
 
 
+async def list_owned_farm_ids(
+    db: AsyncSession,
+    user_id: int,
+    limit: int,
+) -> list[int]:
+    """Return a bounded list of farm IDs owned by the specified user."""
+    stmt = select(Farm.id).where(Farm.owners.any(User.id == user_id)).order_by(Farm.id).limit(limit)
+    result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
 async def update_farm_record(db: AsyncSession, farm_id: int, farm_data: FarmUpdate) -> Farm | None:
     """Partially updates a farm record by ID.
     Returns the updated farm, or None if not found.
@@ -194,6 +205,23 @@ async def update_farm_record(db: AsyncSession, farm_id: int, farm_data: FarmUpda
         .where(Farm.id == db_farm.id)
     )
     return result.scalar_one()
+
+
+async def set_baseline_tree_count(db: AsyncSession, farm_id: int, baseline_tree_count: int | None) -> tuple[Farm, int | None] | None:
+    """Sets a farm's baseline tree count. None marks it as not recorded.
+    Returns the updated farm and the previous count, or None if the farm is not found.
+    """
+    farms = await get_farm_by_id(db, farm_ids=[farm_id])
+    if not farms:
+        return None
+
+    db_farm = farms[0]
+    old_count = db_farm.baseline_tree_count
+    db_farm.baseline_tree_count = baseline_tree_count
+    await db.commit()
+
+    # Reload with relationships so the response can be serialised outside the session.
+    return (await get_farm_by_id(db, farm_ids=[farm_id]))[0], old_count
 
 
 async def get_farm_boundary(db: AsyncSession, farm_id: int) -> dict | None:

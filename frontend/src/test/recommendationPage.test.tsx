@@ -173,9 +173,9 @@ describe("RecommendationPage Integration", () => {
       </HelmetProvider>
     );
 
-    const input = screen.getByRole("spinbutton");
+    const input = screen.getByRole("textbox");
     await user.type(input, "99");
 
-    expect(input).toHaveValue(99);
+    expect(input).toHaveValue("99");
   });
 });

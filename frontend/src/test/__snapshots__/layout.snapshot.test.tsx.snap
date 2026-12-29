@@ -41,21 +41,21 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
           data-discover="true"
           href="/recommendation"
         >
-          Agroforestry Recommendation
+          Recommendations
         </a>
         <a
           class="nav-link "
           data-discover="true"
           href="/calculator"
         >
-          Sapling Calculator
+          Calculator
         </a>
         <a
           class="nav-link "
           data-discover="true"
           href="/profile"
         >
-          Environmental Profile
+          Profile
         </a>
         <a
           class="nav-link "
@@ -94,6 +94,12 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
       Home
     </div>
   </main>
+  <img
+    alt=""
+    aria-hidden="true"
+    class="footer-decoration "
+    src="/assets/images/footer-growth-right.svg"
+  />
   <footer
     class="site-footer"
   >
@@ -126,11 +132,6 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
       <div
         class="footer-col"
       >
-        <div
-          class="footer-heading"
-        >
-          Explore
-        </div>
         <ul
           class="footer-links"
         >
@@ -150,7 +151,7 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
               data-discover="true"
               href="/recommendation"
             >
-              Agroforestry Recommendation
+              Recommendations
             </a>
           </li>
           <li>
@@ -159,7 +160,7 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
               data-discover="true"
               href="/calculator"
             >
-              Sapling Calculator
+              Calculator
             </a>
           </li>
           <li>
@@ -168,7 +169,7 @@ exports[`Layout Snapshot > matches snapshot 1`] = `
               data-discover="true"
               href="/profile"
             >
-              Environmental Profile
+              Profile
             </a>
           </li>
           <li>

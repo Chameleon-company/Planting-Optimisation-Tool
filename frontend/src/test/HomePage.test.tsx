@@ -26,4 +26,37 @@ describe("HomePage", () => {
       0
     );
   });
+  it("renders partner logos and links correctly", () => {
+    render(
+      <BrowserRouter>
+        <HomePage />
+      </BrowserRouter>
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Our Partners" })
+    ).toBeInTheDocument();
+
+    const xpandLogo = screen.getByRole("img", {
+      name: "xPand Foundation",
+    });
+
+    expect(xpandLogo).toHaveAttribute("src", "/assets/images/xPand_logo.png");
+
+    expect(xpandLogo.closest("a")).toHaveAttribute(
+      "href",
+      "https://xpand.net.au/"
+    );
+
+    const raiMatakLogo = screen.getByRole("img", {
+      name: "Rai Matak",
+    });
+
+    expect(raiMatakLogo).toHaveAttribute("src", "/assets/images/rai-matak.svg");
+
+    expect(raiMatakLogo.closest("a")).toHaveAttribute(
+      "href",
+      "https://www.raimatak.org/"
+    );
+  });
 });

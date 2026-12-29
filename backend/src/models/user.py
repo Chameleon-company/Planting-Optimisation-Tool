@@ -7,7 +7,7 @@ Users have hierarchical roles (officer, supervisor, admin) that determine their 
 # For type hinting only, not runtime
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import String, event, inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
@@ -81,6 +81,8 @@ class User(Base):
     # are never locked out by the migration.
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
 
+    token_version: Mapped[int] = mapped_column(default=0, server_default="0", nullable=False)
+
     # The role the applicant requested at registration. The effective role lives
     # in "role" and is only ever assigned by an admin at approval time. Nullable so
     # pre-existing rows (and admin-created users) are unaffected.
@@ -103,3 +105,9 @@ class User(Base):
     def __repr__(self) -> str:
         """String representation for debugging."""
         return f"<User (id={self.id!r}, email='{self.email!r}', role='{self.role!r}')>"
+
+
+@event.listens_for(User, "before_update")
+def invalidate_on_deactivation(_mapper, _connection, user: User) -> None:
+    if inspect(user).attrs.is_active.history.has_changes() and not user.is_active:
+        user.token_version = User.token_version + 1

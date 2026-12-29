@@ -29,6 +29,7 @@
 - [ ] My code follows the project’s style guidelines (linting & formatting)
 - [ ] This PR is based on the latest `upstream/master`
 - [ ] I have updated documentation if necessary
+- [ ] I have not included real farm or farmer data in the repository, tests, or team chats
 
 ## Additional Notes
 <!-- Any extra context, screenshots, or caveats for the reviewers -->

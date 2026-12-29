@@ -1,0 +1,8 @@
+# Changes to these paths need a review from a code owner.
+# The data safety check only lets data files be added in synthetic_data/,
+# so that folder and the check itself are reviewed before they can change.
+/synthetic_data/                                @DevMain86 @ttbellie
+/scripts/check_confidential_data.py             @DevMain86 @ttbellie
+/scripts/tests/test_check_confidential_data.py  @DevMain86 @ttbellie
+/.github/workflows/data-safety.yml              @DevMain86 @ttbellie
+/.github/CODEOWNERS                             @DevMain86 @ttbellie

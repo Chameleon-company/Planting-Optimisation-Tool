@@ -75,7 +75,7 @@ describe("CalculatorHeader", () => {
 
     expect(screen.getByText(/sapling calculator/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/estimate optimal sapling count/i)
+      screen.getByText(/estimate the optimal number of saplings/i)
     ).toBeInTheDocument();
   });
 });

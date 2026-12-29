@@ -2,7 +2,9 @@
 
 exports[`HomePage Snapshot > matches snapshot 1`] = `
 <div>
-  <div>
+  <div
+    class="home-page"
+  >
     <section
       class="heroSection"
     >
@@ -17,904 +19,985 @@ exports[`HomePage Snapshot > matches snapshot 1`] = `
         </h1>
       </div>
       <div
-        class="heroCarouselWrapper"
-      >
-        <div
-          class="heroCarousel"
-        >
-          <img
-            alt=""
-            class="heroCarouselImg heroCarouselImg--active"
-            src="/assets/images/carousel/62cceb7eb84c2660c2035957_DSC_1408(small).webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/62d5f7515f7e3f98385095e3_DSC_1025 (small) 4.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/1.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/2.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/3.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/4.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/5.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/6.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/7.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/8.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/9.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/10.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/11.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/12.webp"
-          />
-          <img
-            alt=""
-            class="heroCarouselImg "
-            src="/assets/images/carousel/13.webp"
-          />
-          <div
-            class="heroCarouselDots"
-          >
-            <button
-              aria-label="Go to image 1"
-              class="heroCarouselDot heroCarouselDot--active"
-            />
-            <button
-              aria-label="Go to image 2"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 3"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 4"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 5"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 6"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 7"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 8"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 9"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 10"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 11"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 12"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 13"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 14"
-              class="heroCarouselDot "
-            />
-            <button
-              aria-label="Go to image 15"
-              class="heroCarouselDot "
-            />
-          </div>
-        </div>
-      </div>
-      <svg
-        aria-hidden="true"
-        class="hero-treeline"
-        preserveAspectRatio="xMidYMax slice"
-        style="overflow: visible;"
-        viewBox="0 0 1440 300"
-      >
-        <g
-          transform="translate(60, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0s; animation-duration: 7s;"
-          >
-            <image
-              height="220"
-              href="/assets/images/trees/tree1.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="180"
-              x="-90"
-              y="-220"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(160, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 1.4s; animation-duration: 5.5s;"
-          >
-            <image
-              height="160"
-              href="/assets/images/trees/tree2.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="90"
-              x="-45"
-              y="-160"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(270, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0.7s; animation-duration: 8.2s;"
-          >
-            <image
-              height="130"
-              href="/assets/images/trees/tree3.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="200"
-              x="-100"
-              y="-130"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(410, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 2.1s; animation-duration: 6.3s;"
-          >
-            <image
-              height="240"
-              href="/assets/images/trees/tree4.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="180"
-              x="-90"
-              y="-240"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(530, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0.3s; animation-duration: 9.1s;"
-          >
-            <image
-              height="120"
-              href="/assets/images/trees/tree1.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="160"
-              x="-80"
-              y="-120"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(630, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 1.8s; animation-duration: 5.8s;"
-          >
-            <image
-              height="190"
-              href="/assets/images/trees/tree3.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="170"
-              x="-85"
-              y="-190"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(760, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0.9s; animation-duration: 7.6s;"
-          >
-            <image
-              height="170"
-              href="/assets/images/trees/tree2.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="130"
-              x="-65"
-              y="-170"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(855, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 1.5s; animation-duration: 6.8s;"
-          >
-            <image
-              height="200"
-              href="/assets/images/trees/tree4.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="80"
-              x="-40"
-              y="-200"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(950, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0.1s; animation-duration: 8.5s;"
-          >
-            <image
-              height="250"
-              href="/assets/images/trees/tree1.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="250"
-              x="-125"
-              y="-250"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(1065, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 2.3s; animation-duration: 5.2s;"
-          >
-            <image
-              height="130"
-              href="/assets/images/trees/tree2.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="130"
-              x="-65"
-              y="-130"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(1170, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0s; animation-duration: 7s;"
-          >
-            <image
-              height="120"
-              href="/assets/images/trees/tree3.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="120"
-              x="-60"
-              y="-120"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(1270, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 1.4s; animation-duration: 5.5s;"
-          >
-            <image
-              height="110"
-              href="/assets/images/trees/tree2.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="95"
-              x="-47.5"
-              y="-110"
-            />
-          </g>
-        </g>
-        <g
-          transform="translate(1360, 300)"
-        >
-          <g
-            class="hero-tree"
-            style="animation-delay: 0.7s; animation-duration: 8.2s;"
-          >
-            <image
-              height="160"
-              href="/assets/images/trees/tree1.svg"
-              preserveAspectRatio="xMidYMax meet"
-              width="160"
-              x="-80"
-              y="-160"
-            />
-          </g>
-        </g>
-      </svg>
-      <div
         class="heroCTA"
       >
         <p
           class="heroSubtitle"
         >
-          Find the best suited species for your farm!
+          Find the best-suited species for your farm!
         </p>
         <button
           class="exploreButton"
         >
-          Find
+          Explore Recommendations
         </button>
       </div>
+      <img
+        alt=""
+        aria-hidden="true"
+        class="heroDivider"
+        src="/assets/images/hero-divider.svg"
+      />
     </section>
-    <section
-      class="aboutSection"
+    <div
+      class="aboutLeavesWrapper"
     >
       <div
-        class="aboutLeft"
+        aria-hidden="true"
+        class="floating-leaves"
+      >
+        <span
+          class="floating-leaf"
+          style="left: 5%; animation-delay: 0s; animation-duration: 18s; width: 24px; height: 24px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 12%; animation-delay: -8s; animation-duration: 23s; width: 32px; height: 32px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 22%; animation-delay: -6s; animation-duration: 22s; width: 42px; height: 42px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 30%; animation-delay: -14s; animation-duration: 26s; width: 22px; height: 22px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 40%; animation-delay: -4s; animation-duration: 19s; width: 34px; height: 34px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 48%; animation-delay: -12s; animation-duration: 20s; width: 24px; height: 24px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 55%; animation-delay: -17s; animation-duration: 25s; width: 38px; height: 38px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 65%; animation-delay: -9s; animation-duration: 21s; width: 26px; height: 26px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 75%; animation-delay: -3s; animation-duration: 24s; width: 42px; height: 42px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 82%; animation-delay: -15s; animation-duration: 27s; width: 22px; height: 22px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 92%; animation-delay: -9s; animation-duration: 19s; width: 26px; height: 26px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+        <span
+          class="floating-leaf"
+          style="left: 97%; animation-delay: -19s; animation-duration: 28s; width: 34px; height: 34px;"
+        >
+          <svg
+            fill="none"
+            viewBox="0 0 40 40"
+          >
+            <path
+              d="M6 31C6 13 20 5 35 5C35 22 24 35 6 31Z"
+              fill="#A9C59B"
+            />
+            <path
+              d="M6 31L32 9"
+              stroke="#6E9672"
+              stroke-width="1.5"
+            />
+          </svg>
+        </span>
+      </div>
+      <section
+        class="aboutSection"
       >
         <div
-          class="aboutLogoContainer"
+          class="aboutRight"
         >
-          <img
-            alt="Planting Optimisation Tool Logo"
-            class="aboutLogo"
-            src="/assets/images/logo2.svg"
-          />
-          <span
-            class="aboutLogoText"
+          <h2
+            class="aboutTitle"
           >
-            A tool developed in partnership with xPand Foundation and the Rai Matak project.
-          </span>
+            About Us
+          </h2>
+          <p
+            class="aboutDescription"
+          >
+            We help farmers and agronomists in Timor-Leste make better planting decisions by providing environmental profiles and recommending suitable tree species, soil conditions, and sapling quantities to improve productivity and support long-term sustainability.
+          </p>
         </div>
+      </section>
+      <section
+        class="aboutFeatureBackground"
+      >
         <div
-          class="aboutPartners"
+          class="aboutFeatureCard"
+        >
+          <div
+            class="aboutFeatureImage"
+          >
+            <div
+              class="heroCarousel"
+            >
+              <img
+                alt=""
+                class="heroCarouselImg heroCarouselImg--active"
+                src="/assets/images/carousel/62cceb7eb84c2660c2035957_DSC_1408(small).webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/62d5f7515f7e3f98385095e3_DSC_1025 (small) 4.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/1.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/2.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/3.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/4.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/5.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/6.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/7.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/8.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/9.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/10.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/11.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/12.webp"
+              />
+              <img
+                alt=""
+                class="heroCarouselImg "
+                src="/assets/images/carousel/13.webp"
+              />
+              <div
+                class="heroCarouselDots"
+              >
+                <button
+                  aria-label="Go to image 1"
+                  class="heroCarouselDot heroCarouselDot--active"
+                />
+                <button
+                  aria-label="Go to image 2"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 3"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 4"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 5"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 6"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 7"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 8"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 9"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 10"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 11"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 12"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 13"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 14"
+                  class="heroCarouselDot "
+                />
+                <button
+                  aria-label="Go to image 15"
+                  class="heroCarouselDot "
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="aboutFeatureContent"
+          >
+            <h2>
+              Rooted in Nature, Guided by Data.
+            </h2>
+            <p>
+              Every landscape has its own potential. By bringing together local knowledge, environmental insights, and technology, we aim to create a greener future where communities and nature can thrive together.
+            </p>
+            <a
+              class="aboutFeatureButton"
+              href="#features"
+            >
+              Explore Our Tools →
+            </a>
+          </div>
+        </div>
+      </section>
+      <section
+        class="partnersSection"
+        id="partners"
+      >
+        <h2
+          class="partnersTitle"
+        >
+          Our Partners
+        </h2>
+        <div
+          class="partnersLayout"
         >
           <a
+            class="partnerLogoLeft"
             href="https://xpand.net.au/"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             target="_blank"
           >
             <img
               alt="xPand Foundation"
-              class="aboutPartnerLogo"
               src="/assets/images/xPand_logo.png"
             />
           </a>
+          <div
+            class="partnersText"
+          >
+            <div
+              class="partnerTextBox"
+            >
+              <h3>
+                xPand Foundation
+              </h3>
+              <p>
+                xPand Foundation is an Australian not-for-profit social enterprise with extensive experience in sustainable development and reforestation. Since 2009, it has supported carbon farming initiatives in Timor-Leste. As a partner in the Rai Matak project, xPand provides technical expertise, technology support, project leadership, and assistance with Gold Standard certification.
+              </p>
+              <a
+                aria-label="Visit xPand Foundation website"
+                class="partnerArrow"
+                href="https://xpand.net.au/"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                ←
+              </a>
+            </div>
+            <div
+              class="partnerTextBox"
+            >
+              <h3>
+                Rai Matak
+              </h3>
+              <p>
+                Rai Matak is a Timor-Leste-led initiative that works with local farming communities to grow and manage forest trees on their own land. Through agroforestry and carbon credit programmes, it helps farmers earn a reliable income, develop practical skills, and support environmental sustainability. The project also strengthens local communities and promotes long-term climate resilience.
+              </p>
+              <a
+                aria-label="Visit Rai Matak website"
+                class="partnerArrow"
+                href="https://www.raimatak.org/"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                →
+              </a>
+            </div>
+          </div>
           <a
+            class="partnerLogoRight"
             href="https://www.raimatak.org/"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             target="_blank"
           >
             <img
               alt="Rai Matak"
-              class="aboutPartnerLogo"
               src="/assets/images/rai-matak.svg"
             />
           </a>
         </div>
-      </div>
-      <div
-        class="aboutRight"
-      >
-        <h2
-          class="aboutTitle"
-        >
-          About Us
-        </h2>
-        <p
-          class="aboutDescription"
-        >
-          We help farmers in Timor-Leste generate their environmental profile to discover the best tree species for their land.
-        </p>
-      </div>
-    </section>
-    <section
-      class="featuresSection"
+      </section>
+    </div>
+    <div
+      id="features"
     >
-      <div
-        class="featuresContainer"
+      <h2
+        class="featuresHeading"
       >
-        <a
-          class="featureCard"
-          data-discover="true"
-          href="/recommendation"
+        Explore Our Tools
+      </h2>
+      <section
+        class="featuresSection"
+      >
+        <div
+          class="featuresContainer"
         >
-          <div
-            class="defaultContent"
+          <a
+            class="featureCard"
+            data-discover="true"
+            href="/recommendation"
           >
             <div
-              class="iconWrapper"
+              class="defaultContent"
             >
               <div
-                class="featureIcon"
+                class="iconWrapper"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-trees"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
+                <div
+                  class="featureIcon"
                 >
-                  <path
-                    d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"
-                  />
-                  <path
-                    d="M7 16v6"
-                  />
-                  <path
-                    d="M13 19v3"
-                  />
-                  <path
-                    d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"
-                  />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-trees"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"
+                    />
+                    <path
+                      d="M7 16v6"
+                    />
+                    <path
+                      d="M13 19v3"
+                    />
+                    <path
+                      d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"
+                    />
+                  </svg>
+                </div>
               </div>
+              <h3
+                class="featureTitle"
+              >
+                Agroforestry Recommendations
+              </h3>
+              <p
+                class="featureText"
+              >
+                Determine which species are best suited for your farms conditions and needs.
+              </p>
             </div>
-            <h3
-              class="featureTitle"
+            <div
+              class="hoverContent"
             >
-              Agroforestry Recommendations
-            </h3>
-            <p
-              class="featureText"
-            >
-              Determine which species are best suited for your farms conditions and needs.
-            </p>
-          </div>
-          <div
-            class="hoverContent"
+              <div
+                class="iconWrapper iconWrapper--large"
+              >
+                <div
+                  class="featureIcon"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-trees"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"
+                    />
+                    <path
+                      d="M7 16v6"
+                    />
+                    <path
+                      d="M13 19v3"
+                    />
+                    <path
+                      d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <h3
+                class="featureTitleLarge"
+              >
+                Agroforestry Recommendations
+              </h3>
+            </div>
+          </a>
+          <a
+            class="featureCard"
+            data-discover="true"
+            href="/calculator"
           >
             <div
-              class="iconWrapper iconWrapper--large"
+              class="defaultContent"
             >
               <div
-                class="featureIcon"
+                class="iconWrapper"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-trees"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
+                <div
+                  class="featureIcon"
                 >
-                  <path
-                    d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"
-                  />
-                  <path
-                    d="M7 16v6"
-                  />
-                  <path
-                    d="M13 19v3"
-                  />
-                  <path
-                    d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"
-                  />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-calculator"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <rect
+                      height="20"
+                      rx="2"
+                      width="16"
+                      x="4"
+                      y="2"
+                    />
+                    <line
+                      x1="8"
+                      x2="16"
+                      y1="6"
+                      y2="6"
+                    />
+                    <line
+                      x1="16"
+                      x2="16"
+                      y1="14"
+                      y2="18"
+                    />
+                    <path
+                      d="M16 10h.01"
+                    />
+                    <path
+                      d="M12 10h.01"
+                    />
+                    <path
+                      d="M8 10h.01"
+                    />
+                    <path
+                      d="M12 14h.01"
+                    />
+                    <path
+                      d="M8 14h.01"
+                    />
+                    <path
+                      d="M12 18h.01"
+                    />
+                    <path
+                      d="M8 18h.01"
+                    />
+                  </svg>
+                </div>
               </div>
+              <h3
+                class="featureTitle"
+              >
+                Sapling Estimation Calculator
+              </h3>
+              <p
+                class="featureText"
+              >
+                Maximise the potential of your land by optimising how many saplings can be planted.
+              </p>
             </div>
-            <h3
-              class="featureTitleLarge"
+            <div
+              class="hoverContent"
             >
-              Agroforestry Recommendations
-            </h3>
-          </div>
-        </a>
-        <a
-          class="featureCard"
-          data-discover="true"
-          href="/calculator"
-        >
-          <div
-            class="defaultContent"
+              <div
+                class="iconWrapper iconWrapper--large"
+              >
+                <div
+                  class="featureIcon"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-calculator"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <rect
+                      height="20"
+                      rx="2"
+                      width="16"
+                      x="4"
+                      y="2"
+                    />
+                    <line
+                      x1="8"
+                      x2="16"
+                      y1="6"
+                      y2="6"
+                    />
+                    <line
+                      x1="16"
+                      x2="16"
+                      y1="14"
+                      y2="18"
+                    />
+                    <path
+                      d="M16 10h.01"
+                    />
+                    <path
+                      d="M12 10h.01"
+                    />
+                    <path
+                      d="M8 10h.01"
+                    />
+                    <path
+                      d="M12 14h.01"
+                    />
+                    <path
+                      d="M8 14h.01"
+                    />
+                    <path
+                      d="M12 18h.01"
+                    />
+                    <path
+                      d="M8 18h.01"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <h3
+                class="featureTitleLarge"
+              >
+                Sapling Estimation Calculator
+              </h3>
+            </div>
+          </a>
+          <a
+            class="featureCard"
+            data-discover="true"
+            href="/profile"
           >
             <div
-              class="iconWrapper"
+              class="defaultContent"
             >
               <div
-                class="featureIcon"
+                class="iconWrapper"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-calculator"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
+                <div
+                  class="featureIcon"
                 >
-                  <rect
-                    height="20"
-                    rx="2"
-                    width="16"
-                    x="4"
-                    y="2"
-                  />
-                  <line
-                    x1="8"
-                    x2="16"
-                    y1="6"
-                    y2="6"
-                  />
-                  <line
-                    x1="16"
-                    x2="16"
-                    y1="14"
-                    y2="18"
-                  />
-                  <path
-                    d="M16 10h.01"
-                  />
-                  <path
-                    d="M12 10h.01"
-                  />
-                  <path
-                    d="M8 10h.01"
-                  />
-                  <path
-                    d="M12 14h.01"
-                  />
-                  <path
-                    d="M8 14h.01"
-                  />
-                  <path
-                    d="M12 18h.01"
-                  />
-                  <path
-                    d="M8 18h.01"
-                  />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-satellite-dish"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M4 10a7.31 7.31 0 0 0 10 10Z"
+                    />
+                    <path
+                      d="m9 15 3-3"
+                    />
+                    <path
+                      d="M17 13a6 6 0 0 0-6-6"
+                    />
+                    <path
+                      d="M21 13A10 10 0 0 0 11 3"
+                    />
+                  </svg>
+                </div>
               </div>
+              <h3
+                class="featureTitle"
+              >
+                Generate Environmental Profile
+              </h3>
+              <p
+                class="featureText"
+              >
+                Generate a comprehensive environmental profile report of your farms conditions.
+              </p>
             </div>
-            <h3
-              class="featureTitle"
+            <div
+              class="hoverContent"
             >
-              Sapling Estimation Calculator
-            </h3>
-            <p
-              class="featureText"
-            >
-              Maximise the potential of your land by optimising how many saplings can be planted.
-            </p>
-          </div>
-          <div
-            class="hoverContent"
+              <div
+                class="iconWrapper iconWrapper--large"
+              >
+                <div
+                  class="featureIcon"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-satellite-dish"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M4 10a7.31 7.31 0 0 0 10 10Z"
+                    />
+                    <path
+                      d="m9 15 3-3"
+                    />
+                    <path
+                      d="M17 13a6 6 0 0 0-6-6"
+                    />
+                    <path
+                      d="M21 13A10 10 0 0 0 11 3"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <h3
+                class="featureTitleLarge"
+              >
+                Generate Environmental Profile
+              </h3>
+            </div>
+          </a>
+          <a
+            class="featureCard"
+            data-discover="true"
+            href="/species"
           >
             <div
-              class="iconWrapper iconWrapper--large"
+              class="defaultContent"
             >
               <div
-                class="featureIcon"
+                class="iconWrapper"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-calculator"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
+                <div
+                  class="featureIcon"
                 >
-                  <rect
-                    height="20"
-                    rx="2"
-                    width="16"
-                    x="4"
-                    y="2"
-                  />
-                  <line
-                    x1="8"
-                    x2="16"
-                    y1="6"
-                    y2="6"
-                  />
-                  <line
-                    x1="16"
-                    x2="16"
-                    y1="14"
-                    y2="18"
-                  />
-                  <path
-                    d="M16 10h.01"
-                  />
-                  <path
-                    d="M12 10h.01"
-                  />
-                  <path
-                    d="M8 10h.01"
-                  />
-                  <path
-                    d="M12 14h.01"
-                  />
-                  <path
-                    d="M8 14h.01"
-                  />
-                  <path
-                    d="M12 18h.01"
-                  />
-                  <path
-                    d="M8 18h.01"
-                  />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-book-open-check"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M12 21V7"
+                    />
+                    <path
+                      d="m16 12 2 2 4-4"
+                    />
+                    <path
+                      d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"
+                    />
+                  </svg>
+                </div>
               </div>
+              <h3
+                class="featureTitle"
+              >
+                Species Information
+              </h3>
+              <p
+                class="featureText"
+              >
+                Access detailed information on 20 approved species by Gold Standard to understand their ecological limits.
+              </p>
             </div>
-            <h3
-              class="featureTitleLarge"
-            >
-              Sapling Estimation Calculator
-            </h3>
-          </div>
-        </a>
-        <a
-          class="featureCard"
-          data-discover="true"
-          href="/profile"
-        >
-          <div
-            class="defaultContent"
-          >
             <div
-              class="iconWrapper"
+              class="hoverContent"
             >
               <div
-                class="featureIcon"
+                class="iconWrapper iconWrapper--large"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-satellite-dish"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
+                <div
+                  class="featureIcon"
                 >
-                  <path
-                    d="M4 10a7.31 7.31 0 0 0 10 10Z"
-                  />
-                  <path
-                    d="m9 15 3-3"
-                  />
-                  <path
-                    d="M17 13a6 6 0 0 0-6-6"
-                  />
-                  <path
-                    d="M21 13A10 10 0 0 0 11 3"
-                  />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-book-open-check"
+                    fill="none"
+                    height="32"
+                    stroke="#fff"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="32"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M12 21V7"
+                    />
+                    <path
+                      d="m16 12 2 2 4-4"
+                    />
+                    <path
+                      d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"
+                    />
+                  </svg>
+                </div>
               </div>
-            </div>
-            <h3
-              class="featureTitle"
-            >
-              Generate Environmental Profile
-            </h3>
-            <p
-              class="featureText"
-            >
-              Generate a comprehensive environmental profile report of your farms conditions.
-            </p>
-          </div>
-          <div
-            class="hoverContent"
-          >
-            <div
-              class="iconWrapper iconWrapper--large"
-            >
-              <div
-                class="featureIcon"
+              <h3
+                class="featureTitleLarge"
               >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-satellite-dish"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M4 10a7.31 7.31 0 0 0 10 10Z"
-                  />
-                  <path
-                    d="m9 15 3-3"
-                  />
-                  <path
-                    d="M17 13a6 6 0 0 0-6-6"
-                  />
-                  <path
-                    d="M21 13A10 10 0 0 0 11 3"
-                  />
-                </svg>
-              </div>
+                Species Information
+              </h3>
             </div>
-            <h3
-              class="featureTitleLarge"
-            >
-              Generate Environmental Profile
-            </h3>
-          </div>
-        </a>
-        <a
-          class="featureCard"
-          data-discover="true"
-          href="/species"
-        >
-          <div
-            class="defaultContent"
-          >
-            <div
-              class="iconWrapper"
-            >
-              <div
-                class="featureIcon"
-              >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-book-open-check"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M12 21V7"
-                  />
-                  <path
-                    d="m16 12 2 2 4-4"
-                  />
-                  <path
-                    d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"
-                  />
-                </svg>
-              </div>
-            </div>
-            <h3
-              class="featureTitle"
-            >
-              Species Information
-            </h3>
-            <p
-              class="featureText"
-            >
-              Access detailed information on 20 approved species by Gold Standard to understand their ecological limits.
-            </p>
-          </div>
-          <div
-            class="hoverContent"
-          >
-            <div
-              class="iconWrapper iconWrapper--large"
-            >
-              <div
-                class="featureIcon"
-              >
-                <svg
-                  aria-hidden="true"
-                  class="lucide lucide-book-open-check"
-                  fill="none"
-                  height="32"
-                  stroke="#fff"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  viewBox="0 0 24 24"
-                  width="32"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M12 21V7"
-                  />
-                  <path
-                    d="m16 12 2 2 4-4"
-                  />
-                  <path
-                    d="M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3"
-                  />
-                </svg>
-              </div>
-            </div>
-            <h3
-              class="featureTitleLarge"
-            >
-              Species Information
-            </h3>
-          </div>
-        </a>
-      </div>
-    </section>
+          </a>
+        </div>
+      </section>
+    </div>
   </div>
 </div>
 `;

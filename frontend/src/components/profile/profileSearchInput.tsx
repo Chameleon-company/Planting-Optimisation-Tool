@@ -15,7 +15,7 @@ export default function FarmSearchInput({
     <div className="profile-search">
       <input
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(e.target.value.replace(/\D/g, ""))}
         disabled={isLoading}
         className="search-input"
         placeholder="Search by farm ID..."

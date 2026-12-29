@@ -16,6 +16,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from src.dependencies import limiter
 from src.routers import (
     ahp,
+    approval_requests,
     auth,
     environmental_profile,
     exclusion_rules,
@@ -74,6 +75,7 @@ app.add_middleware(SlowAPIMiddleware)
 
 app.include_router(auth.router)
 app.include_router(user.router)  # included user router
+app.include_router(approval_requests.router)
 app.include_router(species.router)
 app.include_router(parameters.router)
 app.include_router(farm.router)
@@ -89,7 +91,17 @@ app.include_router(global_weights.router)
 
 @app.exception_handler(RequestValidationError)
 async def request_validation_exception_handler(request: Request, exc: RequestValidationError):
-    errors = [{"field": ".".join(str(loc) for loc in err["loc"] if loc != "body"), "message": err["msg"]} for err in exc.errors()]
+    errors = []
+    for err in exc.errors():
+        if err["type"] == "json_invalid":
+            errors.append({"field": "body", "message": "Invalid JSON in request body"})
+        else:
+            errors.append(
+                {
+                    "field": ".".join(str(loc) for loc in err["loc"] if loc != "body"),
+                    "message": err["msg"],
+                }
+            )
     return JSONResponse(status_code=422, content={"detail": errors, "errors": errors})
 
 

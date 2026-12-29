@@ -47,7 +47,7 @@ export default function FarmMap({
       {/* Map container, bounds autozooms to field */}
       <MapContainer
         bounds={bounds}
-        style={{ height: "450px", width: "100%" }}
+        style={{ height: "clamp(350px, 100vw, 800px)", width: "100%" }}
         scrollWheelZoom={false}
         maxZoom={22}
       >

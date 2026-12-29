@@ -60,9 +60,12 @@ def _add_key_reasons_pdf(pdf, rec):
     pdf.set_text_color(0, 0, 0)
 
 
+BASELINE_NOT_RECORDED_NOTE = "Existing trees have not been recorded for this farm, so the additional capacity assumes there are none."
+
+
 def _sapling_summary_rows(sapling: SaplingReportSummary) -> list[tuple[str, str]]:
     return [
-        ("Existing Trees", str(sapling.baseline_tree_count) if sapling.baseline_tree_count is not None else "N/A"),
+        ("Existing Trees", str(sapling.baseline_tree_count) if sapling.baseline_tree_count is not None else "Not recorded"),
         ("Aligned Planting Positions", str(sapling.aligned_count) if sapling.aligned_count is not None else "N/A"),
         ("Additional Capacity", str(sapling.additional_sapling_count) if sapling.additional_sapling_count is not None else "N/A"),
     ]
@@ -91,6 +94,9 @@ def _add_sapling_summary_docx(doc, sapling: SaplingReportSummary | None):
         row_cells = table.add_row().cells
         row_cells[0].text = label
         row_cells[1].text = value
+
+    if sapling.baseline_tree_count is None:
+        doc.add_paragraph(BASELINE_NOT_RECORDED_NOTE)
 
     doc.add_paragraph("")
 
@@ -127,6 +133,11 @@ def _add_sapling_summary_pdf(pdf, sapling: SaplingReportSummary | None):
         pdf.cell(col_w, 8, label, border=1)
         pdf.set_font("Helvetica", size=10)
         pdf.cell(0, 8, value, border=1, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    if sapling.baseline_tree_count is None:
+        pdf.ln(2)
+        pdf.set_font("Helvetica", style="I", size=9)
+        pdf.multi_cell(0, 5, BASELINE_NOT_RECORDED_NOTE, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf.ln(5)
 

@@ -18,6 +18,18 @@ function formatCount(value: number | null | undefined): string {
   return String(value);
 }
 
+// Calculate the number of planting positions lost due to slope filtering
+function formatSlopeLoss(
+  preSlope: number | null | undefined,
+  aligned: number | null | undefined
+): string {
+  if (preSlope == null || aligned == null) {
+    return "-";
+  }
+
+  return String(Math.max(0, preSlope - aligned));
+}
+
 // Sum function, give array of farm results, only allowing fields in FarmEstimationResult, returning a number
 function sum(
   results: FarmEstimationResult[],
@@ -46,7 +58,8 @@ function ResultCard({ title, rows }: { title: string; rows: Row[] }) {
   );
 }
 
-// For calculator results for singular farms, take a farm restult, and hand result card the title and row values
+// For calculator results for singular farms, take a farm result
+// and display the calculation statistics
 export function CalculatorResult({ result }: { result: FarmEstimationResult }) {
   return (
     <ResultCard
@@ -61,22 +74,31 @@ export function CalculatorResult({ result }: { result: FarmEstimationResult }) {
           value: formatCount(result.aligned_count),
         },
         {
+          label: "Positions Lost Due to Slope",
+          value: formatSlopeLoss(result.pre_slope_count, result.aligned_count),
+        },
+        {
           label: "Saplings Available to Plant",
           value: formatCount(result.additional_sapling_count),
         },
-        { label: "Optimal Angle", value: formatAngle(result.optimal_angle) },
+        {
+          label: "Optimal Angle",
+          value: formatAngle(result.optimal_angle),
+        },
       ]}
     />
   );
 }
 
-// For calculator results for aggregate of farms, call sum and combine results for all successful farms
+// For calculator results for aggregate of farms,
+// combine statistics from all successful farms
 export function CalculatorAggregate({
   results,
 }: {
   results: FarmEstimationResult[];
 }) {
   const successful = results.filter(r => r.status === "success");
+
   return (
     <ResultCard
       title={`Aggregate of ${successful.length} farms`}
@@ -88,6 +110,13 @@ export function CalculatorAggregate({
         {
           label: "Total Sapling Count",
           value: formatCount(sum(successful, "aligned_count")),
+        },
+        {
+          label: "Positions Lost Due to Slope",
+          value: formatSlopeLoss(
+            sum(successful, "pre_slope_count"),
+            sum(successful, "aligned_count")
+          ),
         },
         {
           label: "Saplings Available to Plant",

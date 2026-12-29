@@ -32,12 +32,28 @@ describe("RecommendationSearch", () => {
 
     render(<RecommendationSearch onSearch={onSearch} isLoading={false} />);
 
-    await user.type(screen.getByRole("spinbutton"), "12");
+    await user.type(screen.getByRole("textbox"), "12");
     await user.click(
       screen.getByRole("button", { name: /generate recommendations/i })
     );
 
     expect(onSearch).toHaveBeenCalledWith("12");
+  });
+
+  it("accepts only numeric characters in the farm ID input", async () => {
+    const user = UserEvent.setup();
+    const onSearch = vi.fn();
+
+    render(<RecommendationSearch onSearch={onSearch} isLoading={false} />);
+
+    const input = screen.getByRole("textbox");
+
+    await user.type(input, "abc");
+    expect(input).toHaveValue("");
+    expect(screen.getByRole("button")).toBeDisabled();
+
+    await user.type(input, "12abc34");
+    expect(input).toHaveValue("1234");
   });
 
   it("disables button and shows loading text when isLoading is true", () => {

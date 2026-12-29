@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.audit_log import AuditLog
@@ -132,3 +132,8 @@ async def invalidate_user_tokens(db, user_id: int, token_type: str):
     now = datetime.now(timezone.utc)
     for token in tokens:
         token.used_at = now
+
+
+async def invalidate_access_tokens(db: AsyncSession, user_id: int) -> None:
+    """Atomically invalidate all of a user's access tokens in the current transaction."""
+    await db.execute(update(User).where(User.id == user_id).values(token_version=User.token_version + 1))

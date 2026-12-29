@@ -96,6 +96,12 @@ Access tokens expire after 30 minutes by default. `ACCESS_TOKEN_EXPIRE_MINUTES`
 can be set to a shorter whole number of minutes (1-30). Users must sign in
 again when their token expires.
 
+Access tokens issued before token-version enforcement require users to sign in
+again. Logout invalidates all access tokens for the account, as do password
+changes and account deactivation. Clients must call `POST /auth/logout` with
+the bearer token and confirm success to revoke sessions on the server. Browser
+session handling is tracked separately in #624.
+
 To successfully run the `generate_environmental_profile` feature from the `GIS` subdirectory, a Google Earth Engine service account must be registered (service account details included in handover documentation).
 
 #### Once this is complete, please proceed to [justfile](#justfile-commands) for initial data ingestion.
@@ -342,7 +348,8 @@ The following endpoints have role-based access control implemented:
 | `/farms/{farm_id}` | GET | OFFICER | Read farm by ID (ownership verified) |
 | `/species/` | POST | SUPERVISOR | Create new species |
 | `/profile/{farm_id}` | GET | OFFICER | Get environmental profile |
-| `/sapling-estimation/calculate` | POST | OFFICER | Calculate sapling estimation |
+| `/sapling_estimation/calculate` | POST | OFFICER | Calculate sapling estimation for specified farms |
+| `/sapling_estimation/portfolio` | POST | OFFICER | Calculate sapling estimation for all farms owned by the authenticated user |
 | `/recommendations/` | POST | OFFICER | Generate recommendations |
 | `/recommendations/{farm_id}` | GET | OFFICER | Get farm recommendations |
 | `/reports/farm/{farm_id}` | GET | OFFICER | Get report for a single farm (ownership verified) |
@@ -370,6 +377,7 @@ Notes:
 - ADMIN can access SUPERVISOR and OFFICER endpoints
 - SUPERVISOR can access OFFICER endpoints
 - Protected endpoints return `403 Forbidden` if the user lacks required permissions
+- The portfolio estimation endpoint applies strict farm ownership filtering to all roles, including supervisors and administrators. See the [bulk sapling workflow](../docs/bulk-sapling-workflow.md) for request parameters, limits, and response handling.
 
 **Key Files:**
 
