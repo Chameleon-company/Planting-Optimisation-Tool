@@ -1,9 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { notify } from "../../../utils/notification";
 
-import AdminToast, {
-  type AdminToastType,
-} from "../../../components/admin/AdminToast";
 import { useAuth } from "../../../contexts/AuthContext";
 import {
   createExclusionRule,
@@ -24,11 +22,6 @@ interface ExclusionRuleFormData {
   operator: ExclusionOperator;
   value: string;
   reason: string;
-}
-
-interface ToastState {
-  message: string;
-  type: AdminToastType;
 }
 
 const emptyForm: ExclusionRuleFormData = {
@@ -109,18 +102,6 @@ function ExclusionRulesPage() {
 
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
-
-  const dismissToast = useCallback(() => {
-    setToast(null);
-  }, []);
-
-  const showToast = useCallback((message: string, type: AdminToastType) => {
-    setToast({
-      message,
-      type,
-    });
-  }, []);
 
   const loadPageData = useCallback(async () => {
     try {
@@ -245,10 +226,7 @@ function ExclusionRulesPage() {
     const token = getAccessToken();
 
     if (!token) {
-      showToast(
-        "You must be logged in as admin to save exclusion rules.",
-        "error"
-      );
+      notify.error("You must be logged in as admin to save exclusion rules.");
       return;
     }
 
@@ -272,7 +250,7 @@ function ExclusionRulesPage() {
 
         setRules(current => [...current, createdRule]);
 
-        showToast("Exclusion rule created successfully.", "success");
+        notify.success("Exclusion rule created successfully.");
       }
 
       if (modalMode === "edit" && editingId !== null) {
@@ -285,7 +263,7 @@ function ExclusionRulesPage() {
           current.map(rule => (rule.id === editingId ? updatedRule : rule))
         );
 
-        showToast("Exclusion rule updated successfully.", "success");
+        notify.success("Exclusion rule updated successfully.");
       }
 
       setModalMode(null);
@@ -293,11 +271,10 @@ function ExclusionRulesPage() {
       setFormData(emptyForm);
       setFormError(null);
     } catch (error) {
-      showToast(
+      notify.error(
         error instanceof Error
           ? error.message
-          : "Failed to save exclusion rule.",
-        "error"
+          : "Failed to save exclusion rule."
       );
     } finally {
       setSaving(false);
@@ -312,10 +289,7 @@ function ExclusionRulesPage() {
     const token = getAccessToken();
 
     if (!token) {
-      showToast(
-        "You must be logged in as admin to delete exclusion rules.",
-        "error"
-      );
+      notify.error("You must be logged in as admin to delete exclusion rules.");
       return;
     }
 
@@ -326,13 +300,12 @@ function ExclusionRulesPage() {
 
       setRules(current => current.filter(rule => rule.id !== id));
 
-      showToast("Exclusion rule deleted successfully.", "success");
+      notify.success("Exclusion rule deleted successfully.");
     } catch (error) {
-      showToast(
+      notify.error(
         error instanceof Error
           ? error.message
-          : "Failed to delete exclusion rule.",
-        "error"
+          : "Failed to delete exclusion rule."
       );
     } finally {
       setDeletingId(null);
@@ -344,16 +317,6 @@ function ExclusionRulesPage() {
       <Helmet>
         <title>Exclusion Rules | Planting Optimisation Tool</title>
       </Helmet>
-
-      {toast && (
-        <div className="admin-toast-container">
-          <AdminToast
-            message={toast.message}
-            type={toast.type}
-            onClose={dismissToast}
-          />
-        </div>
-      )}
 
       <section className="admin-page-card">
         <div className="admin-parameters-header">

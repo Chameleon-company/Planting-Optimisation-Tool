@@ -1,9 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { notify } from "../../../utils/notification";
 import { Helmet } from "react-helmet-async";
 
-import AdminToast, {
-  type AdminToastType,
-} from "../../../components/admin/AdminToast";
 import { useAuth } from "../../../contexts/AuthContext";
 import {
   createDependency,
@@ -19,11 +17,6 @@ type ModalMode = "create" | "edit" | null;
 interface DependencyRuleFormData {
   focal_species_id: number;
   required_partner_id: number;
-}
-
-interface ToastState {
-  message: string;
-  type: AdminToastType;
 }
 
 const emptyForm: DependencyRuleFormData = {
@@ -53,19 +46,6 @@ function DependencyRulesPage() {
 
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [toast, setToast] = useState<ToastState | null>(null);
-
-  const dismissToast = useCallback(() => {
-    setToast(null);
-  }, []);
-
-  const showToast = useCallback((message: string, type: AdminToastType) => {
-    setToast({
-      message,
-      type,
-    });
-  }, []);
-
   const loadPageData = useCallback(async () => {
     try {
       setPageLoading(true);
@@ -74,7 +54,7 @@ function DependencyRulesPage() {
       const token = getAccessToken();
 
       if (!token) {
-        setPageError(
+        notify.error(
           "You must be logged in as admin to configure dependency rules."
         );
         return;
@@ -182,10 +162,7 @@ function DependencyRulesPage() {
     const token = getAccessToken();
 
     if (!token) {
-      showToast(
-        "You must be logged in as admin to save dependency rules.",
-        "error"
-      );
+      notify.error("You must be logged in as admin to save dependency rules.");
       return;
     }
 
@@ -206,7 +183,7 @@ function DependencyRulesPage() {
 
         setDependencies(current => [...current, createdDependency]);
 
-        showToast("Dependency rule created successfully.", "success");
+        notify.success("Dependency rule created successfully.");
       }
 
       if (modalMode === "edit" && editingId !== null) {
@@ -221,7 +198,7 @@ function DependencyRulesPage() {
           )
         );
 
-        showToast("Dependency rule updated successfully.", "success");
+        notify.success("Dependency rule updated successfully.");
       }
 
       setModalMode(null);
@@ -229,11 +206,10 @@ function DependencyRulesPage() {
       setFormData(emptyForm);
       setFormError(null);
     } catch (error) {
-      showToast(
+      notify.error(
         error instanceof Error
           ? error.message
-          : "Failed to save dependency rule.",
-        "error"
+          : "Failed to save dependency rule."
       );
     } finally {
       setSaving(false);
@@ -256,9 +232,8 @@ function DependencyRulesPage() {
     const token = getAccessToken();
 
     if (!token) {
-      showToast(
-        "You must be logged in as admin to delete dependency rules.",
-        "error"
+      notify.error(
+        "You must be logged in as admin to delete dependency rules."
       );
       return;
     }
@@ -270,13 +245,12 @@ function DependencyRulesPage() {
 
       setDependencies(current => current.filter(rule => rule.id !== id));
 
-      showToast("Dependency rule deleted successfully.", "success");
+      notify.success("Dependency rule deleted successfully.");
     } catch (error) {
-      showToast(
+      notify.error(
         error instanceof Error
           ? error.message
-          : "Failed to delete dependency rule.",
-        "error"
+          : "Failed to delete dependency rule."
       );
     } finally {
       setDeletingId(null);
@@ -288,16 +262,6 @@ function DependencyRulesPage() {
       <Helmet>
         <title>Dependency Rules | Planting Optimisation Tool</title>
       </Helmet>
-
-      {toast && (
-        <div className="admin-toast-container">
-          <AdminToast
-            message={toast.message}
-            type={toast.type}
-            onClose={dismissToast}
-          />
-        </div>
-      )}
 
       <section className="admin-page-card">
         <div className="admin-parameters-header">

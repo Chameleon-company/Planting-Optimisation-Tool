@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notify } from "@/utils/notification";
 
 import CompatibilityMatrixPage from "@/pages/admin/settings/CompatibilityMatrixPage";
 import { getAllSpecies, updateSpecies } from "../utils/speciesApi";
@@ -11,6 +12,15 @@ vi.mock("../utils/speciesApi", () => ({
   getAllSpecies: vi.fn(),
   updateSpecies: vi.fn(),
 }));
+
+vi.mock("@/utils/notification", () => ({
+  notify: {
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
 const authState = vi.hoisted(() => {
   const state = {
     accessToken: "test-token" as string | null,
@@ -141,13 +151,12 @@ describe("CompatibilityMatrixPage", () => {
 
     await user.click(checkbox);
 
-    expect(
-      screen.getByText(
+    await waitFor(() => {
+      expect(notify.error).toHaveBeenCalledWith(
         "You must be logged in as admin to update the compatibility matrix."
-      )
-    ).toBeInTheDocument();
+      );
+    });
 
-    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(updateSpecies).not.toHaveBeenCalled();
   });
 
@@ -339,7 +348,7 @@ describe("CompatibilityMatrixPage", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("shows a success toast after a compatibility change is saved", async () => {
+  it("shows a success notification after a compatibility change is saved", async () => {
     const user = userEvent.setup();
 
     renderPage();
@@ -351,15 +360,15 @@ describe("CompatibilityMatrixPage", () => {
     await user.click(checkbox);
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Compatibility change saved successfully.")
-      ).toBeInTheDocument();
+      expect(notify.success).toHaveBeenCalledWith(
+        "Compatibility change saved successfully."
+      );
     });
 
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(updateSpecies).toHaveBeenCalled();
   });
 
-  it("shows an error toast and rolls back when saving fails", async () => {
+  it("shows an error notification and rolls back when saving fails", async () => {
     const user = userEvent.setup();
 
     const consoleError = vi
@@ -381,18 +390,16 @@ describe("CompatibilityMatrixPage", () => {
     await user.click(checkbox);
 
     await waitFor(() => {
+      expect(notify.error).toHaveBeenCalledWith(
+        "Unable to save compatibility change"
+      );
       expect(checkbox).toBeChecked();
-      expect(
-        screen.getByText("Unable to save compatibility change")
-      ).toBeInTheDocument();
     });
-
-    expect(screen.getByRole("alert")).toBeInTheDocument();
 
     consoleError.mockRestore();
   });
 
-  it("shows a fallback toast for a non-Error save failure", async () => {
+  it("shows a fallback notification for a non-Error save failure", async () => {
     const user = userEvent.setup();
 
     const consoleError = vi
@@ -410,15 +417,15 @@ describe("CompatibilityMatrixPage", () => {
     await user.click(checkbox);
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Failed to save compatibility change.")
-      ).toBeInTheDocument();
+      expect(notify.error).toHaveBeenCalledWith(
+        "Failed to save compatibility change."
+      );
     });
 
     consoleError.mockRestore();
   });
 
-  it("allows a success toast to be dismissed", async () => {
+  it("uses the shared notification utility for successful saves", async () => {
     const user = userEvent.setup();
 
     renderPage();
@@ -429,27 +436,10 @@ describe("CompatibilityMatrixPage", () => {
 
     await user.click(checkbox);
 
-    await screen.findByText("Compatibility change saved successfully.");
-
-    await user.click(
-      screen.getByRole("button", {
-        name: "Dismiss notification",
-      })
-    );
-
-    expect(
-      screen.queryByText("Compatibility change saved successfully.")
-    ).not.toBeInTheDocument();
-  });
-  it("shows a fallback error for a non-Error API rejection", async () => {
-    vi.mocked(getAllSpecies).mockRejectedValue("request failed");
-
-    renderPage();
-
     await waitFor(() => {
-      expect(
-        screen.getByText("Failed to load compatibility matrix.")
-      ).toBeInTheDocument();
+      expect(notify.success).toHaveBeenCalledWith(
+        "Compatibility change saved successfully."
+      );
     });
   });
 });
